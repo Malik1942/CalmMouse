@@ -7,12 +7,19 @@
 
 export const MIN_DISPLAY_COUNT = 500;
 
-// formatDownloadCount(500)          → "500 downloads"
-// formatDownloadCount(1284)         → "1,284 downloads"
-// formatDownloadCount(100000)       → "100,000 downloads"
-// formatDownloadCount(1284, "zh")   → "1,284 次下载"
+// Rounded down, with a plus: a mark already passed reads better than a running
+// tally, and stays true until the next one. Whole hundreds up to 9,999, then
+// the two leading digits.
+//
+// formatDownloadCount(548)          → "500+ downloads"
+// formatDownloadCount(1284)         → "1,200+ downloads"
+// formatDownloadCount(15800)        → "15,000+ downloads"
+// formatDownloadCount(128400)       → "120,000+ downloads"
+// formatDownloadCount(1284, "zh")   → "1,200+ 次下载"
 export function formatDownloadCount(n, lang = "en") {
-  const number = n.toLocaleString("en-US");
+  const step = Math.max(100, 10 ** (String(Math.floor(n)).length - 2));
+  const passed = Math.floor(n / step) * step;
+  const number = `${passed.toLocaleString("en-US")}+`;
   return lang.toLowerCase().startsWith("zh") ? `${number} 次下载` : `${number} downloads`;
 }
 

@@ -52,6 +52,6 @@ test("both pages show all three kinds of device", () => {
 });
 
 test("the download count speaks the page's language", () => {
-  assert.equal(formatDownloadCount(1284), "1,284 downloads");
-  assert.equal(formatDownloadCount(1284, "zh-Hans"), "1,284 次下载");
+  assert.equal(formatDownloadCount(1284), "1,200+ downloads");
+  assert.equal(formatDownloadCount(1284, "zh-Hans"), "1,200+ 次下载");
 });
