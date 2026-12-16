@@ -217,7 +217,9 @@
   --text-tagline: clamp(1.15rem, 2.2vw, 1.45rem);
   --text-statement: clamp(1.35rem, 2.7vw, 1.85rem);
   --text-display-md: clamp(2.3rem, 5.6vw, 3.8rem);
-  --text-display-lg: clamp(3.6rem, 11vw, 7.5rem);
+  /* The 3.6rem floor holds from 360px up; below that, 16vw scales the hero
+     wordmark down so it still fits a 320px screen inside the gutters. */
+  --text-display-lg: clamp(min(3.6rem, 16vw), 11vw, 7.5rem);
 
   --weight-regular: 400;
   --weight-medium: 500;

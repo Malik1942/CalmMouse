@@ -469,3 +469,24 @@
     width: 132px;
   }
 }
+
+/* Narrow phones: tighten the nav so its links stay on one line and clear of
+   the wordmark. */
+@media (max-width: 420px) {
+  .site-nav__inner {
+    padding-inline: var(--space-3);
+  }
+
+  .site-nav__links {
+    gap: var(--space-3);
+    white-space: nowrap;
+  }
+}
+
+/* Below 360px the app icon no longer fits beside the links; the wordmark
+   stays. */
+@media (max-width: 359px) {
+  .site-nav__brand img {
+    display: none;
+  }
+}
