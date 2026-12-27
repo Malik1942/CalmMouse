@@ -3,7 +3,6 @@
    拖移 (drag), 辅助功能 (Accessibility), 触控板 (trackpad). */
 
 /* Menu bar */
-"Grant Accessibility permission…" = "授予辅助功能权限…";
 "CalmMouse enabled" = "启用 CalmMouse";
 "Don't scroll while clicking" = "点按时不滚动";
 "Keep gliding after a swipe" = "轻扫后继续滑动";
@@ -13,7 +12,7 @@
 "Ignore scrolling in %@" = "在“%@”中忽略滚动";
 "Settings…" = "设置…";
 "Quit CalmMouse" = "退出 CalmMouse";
-"CalmMouse needs Accessibility permission" = "CalmMouse 需要辅助功能权限";
+"CalmMouse isn't allowed to see the mouse yet" = "CalmMouse 还没有获得鼠标权限";
 "CalmMouse is paused" = "CalmMouse 已暂停";
 "CalmMouse couldn't start its event tap" = "CalmMouse 无法启动事件监听";
 "CalmMouse — active" = "CalmMouse — 运行中";
@@ -30,7 +29,7 @@
 "Enable CalmMouse" = "启用 CalmMouse";
 "Launch at login" = "登录时启动";
 "Open Settings…" = "打开设置…";
-"Toggle already ON in System Settings but still not working? The stored grant is stale (usually after a rebuild). Reset it and grant again." = "系统设置里的开关已打开却仍不起作用？说明存储的授权已失效（通常发生在重新构建之后）。重置后重新授权即可。";
+"Already allowed in System Settings but still not working? The stored grant is stale. Reset it and allow CalmMouse again." = "系统设置里已经允许却仍不起作用？说明存储的授权已失效。重置后重新允许 CalmMouse 即可。";
 "Reset grant…" = "重置授权…";
 "Couldn't change the login item" = "无法更改登录项";
 "Launch at login only works when CalmMouse runs from an app bundle (e.g. /Applications)." = "只有当 CalmMouse 从 App 包（如 /Applications）运行时，“登录时启动”才可用。";
@@ -121,12 +120,43 @@
 "Welcome to CalmMouse" = "欢迎使用 CalmMouse";
 "Your Magic Mouse's whole top is a touch surface — and it stays live while you click, so pages jump around. CalmMouse fixes that." = "妙控鼠标的整个顶面都是触控表面——而且在点按时依然生效，所以页面总是乱跳。CalmMouse 解决这个问题。";
 "The page holds still while you click. That's the main fix — the next steps set it up." = "点按时页面保持不动。这就是核心修复——接下来几步完成设置。";
-"Allow CalmMouse to see mouse events" = "允许 CalmMouse 看到鼠标事件";
-"macOS calls this Accessibility access. It's how CalmMouse can tell a click from a scroll — it never sees keystrokes and never touches the network." = "macOS 称之为辅助功能权限。CalmMouse 靠它分辨点按和滚动——它不会看到键盘输入，也从不联网。";
-"Access granted — you're all set." = "已授权——一切就绪。";
-"Turn on CalmMouse in System Settings → Privacy & Security → Accessibility." = "在系统设置 → 隐私与安全性 → 辅助功能中打开 CalmMouse。";
-"Open System Settings…" = "打开系统设置…";
-"You can also do this later — CalmMouse waits in the menu bar and starts working within two seconds of being allowed." = "也可以稍后再做——CalmMouse 会在菜单栏等着，授权后两秒内开始工作。";
+"Allow CalmMouse to see your mouse" = "允许 CalmMouse 看到你的鼠标";
+"Allow CalmMouse to See Your Mouse…" = "允许 CalmMouse 看到你的鼠标…";
+"Allow CalmMouse to move the pointer" = "允许 CalmMouse 移动指针";
+"It has to notice your clicks to keep the page still while you click." = "它要先知道你在点按，才能让页面在点按时不乱动。";
+"It has to notice your scrolling to change how it feels." = "它要先知道你在滚动，才能调整滚动的手感。";
+"That's how your controller can work as a mouse." = "这样手柄才能当鼠标用。";
+"Can't see your mouse" = "看不到你的鼠标";
+"Open System Settings" = "打开系统设置";
+"CalmMouse never sees what you type, and nothing leaves your Mac." = "CalmMouse 看不到你输入的内容，也不会把任何东西传出你的 Mac。";
+"Later" = "稍后";
+"Almost there" = "就差一步";
+"CalmMouse is allowed in some apps only. It needs to work in all of them." = "CalmMouse 现在只能用于部分 App。它需要在所有 App 里工作。";
+"One last step" = "最后一步";
+"CalmMouse is allowed. Relaunch it to start." = "已经允许了。重新启动 CalmMouse 就能用。";
+"You're all set" = "一切就绪";
+"Allow CalmMouse" = "允许 CalmMouse";
+"Turn on the switch next to **CalmMouse**." = "打开 **CalmMouse** 旁边的开关。";
+"Not in the list? Click + to add it." = "列表里没有？点按 + 号添加。";
+"Click **+**, then **CalmMouse**." = "点按 **+**，再点按 **CalmMouse**。";
+"Not in the list? Find it in Applications." = "列表里没有？在“应用程序”里找到它。";
+"Click **Override System Protections**." = "点按 **覆盖系统保护**。";
+"The blue button allows some apps only." = "蓝色按钮只允许部分 App。";
+"Click **OK** on every line." = "每一行都点按 **好**。";
+"CalmMouse uses this for the mouse only." = "CalmMouse 只把它用在鼠标上。";
+"Click **Allow**, then confirm it's you." = "点按 **允许**，再确认是你本人。";
+"Click **ⓘ** next to **CalmMouse**." = "点按 **CalmMouse** 旁边的 **ⓘ**。";
+"Turn on **Control Your Entire Mac**." = "打开 **控制整台Mac和所有App**。";
+"Override System Protections" = "覆盖系统保护";
+"Control Your Entire Mac and All Apps" = "控制整台Mac和所有App";
+"Allow…" = "允许…";
+"OK" = "好";
+"CalmMouse is allowed in some apps only" = "CalmMouse 只获准用于部分 App";
+"Allowed in some apps only" = "只获准用于部分 App";
+"⚠︎ Allowed in some apps only" = "⚠︎ 只获准用于部分 App";
+"Relaunch CalmMouse to finish turning it on" = "重新启动 CalmMouse 即可完成授权";
+"Relaunch CalmMouse" = "重新启动 CalmMouse";
+"Relaunch to finish" = "重新启动后生效";
 "Pick a starting point" = "选择一个起点";
 "One click sets everything up. You can tweak any single setting afterwards — and save your own presets in Settings → Devices." = "一键完成全部设置。之后可以单独调整任何选项——还能在设置 → 设备中存储自己的预置。";
 "Try it" = "试一试";
@@ -135,11 +165,10 @@
 "Slide your finger along the surface, like a scroll." = "手指沿表面滑动，就像滚动一样。";
 "The page stays put — that scroll was swallowed." = "页面纹丝不动——那次滚动被拦下了。";
 "Also try a light tap — no press needed. That's tap to click." = "再试试轻轻一点——无需按压。这就是轻点来点按。";
-"Accessibility access isn't granted yet, so nothing is blocked. Go back one step to turn it on." = "尚未授予辅助功能权限，所以什么都不会被拦截。返回上一步打开它。";
+"CalmMouse isn't allowed yet, so nothing is blocked. Go back to the permission step to finish." = "CalmMouse 还没有获得允许，所以什么都不会被拦截。返回授权那一步完成设置。";
 "It works! **1** accidental scroll calmed just now." = "起作用了！刚刚安抚了 **1** 次误滚动。";
 "It works! **%ld** accidental scrolls calmed just now." = "起作用了！刚刚安抚了 **%ld** 次误滚动。";
 "Waiting for a click-and-slide on the Magic Mouse…" = "等待在妙控鼠标上按住并滑动…";
-"That's it" = "完成了";
 "CalmMouse keeps working from the menu bar." = "CalmMouse 会在菜单栏里安静地工作。";
 "Quick switches are in the menu bar." = "常用开关在菜单栏里。";
 "Presets and each device's settings are in Settings → Devices." = "预置和每个设备的设置都在设置 → 设备里。";
@@ -170,7 +199,6 @@
 "Slow" = "慢";
 "Fast" = "快";
 "Welcome Tour" = "欢迎导览";
-"Accessibility" = "辅助功能";
 "Automatic" = "自动";
 "Check Now" = "立即检查";
 "Version %@" = "版本 %@";

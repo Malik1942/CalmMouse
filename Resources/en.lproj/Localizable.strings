@@ -4,7 +4,6 @@
    Chinese as the app's sole localization and serve it to everyone. */
 
 /* Menu bar */
-"Grant Accessibility permission…" = "Grant Accessibility permission…";
 "CalmMouse enabled" = "CalmMouse enabled";
 "Don't scroll while clicking" = "Don't scroll while clicking";
 "Keep gliding after a swipe" = "Keep gliding after a swipe";
@@ -14,7 +13,7 @@
 "Ignore scrolling in %@" = "Ignore scrolling in %@";
 "Settings…" = "Settings…";
 "Quit CalmMouse" = "Quit CalmMouse";
-"CalmMouse needs Accessibility permission" = "CalmMouse needs Accessibility permission";
+"CalmMouse isn't allowed to see the mouse yet" = "CalmMouse isn't allowed to see the mouse yet";
 "CalmMouse is paused" = "CalmMouse is paused";
 "CalmMouse couldn't start its event tap" = "CalmMouse couldn't start its event tap";
 "CalmMouse — active" = "CalmMouse — active";
@@ -31,7 +30,7 @@
 "Enable CalmMouse" = "Enable CalmMouse";
 "Launch at login" = "Launch at login";
 "Open Settings…" = "Open Settings…";
-"Toggle already ON in System Settings but still not working? The stored grant is stale (usually after a rebuild). Reset it and grant again." = "Toggle already ON in System Settings but still not working? The stored grant is stale (usually after a rebuild). Reset it and grant again.";
+"Already allowed in System Settings but still not working? The stored grant is stale. Reset it and allow CalmMouse again." = "Already allowed in System Settings but still not working? The stored grant is stale. Reset it and allow CalmMouse again.";
 "Reset grant…" = "Reset grant…";
 "Couldn't change the login item" = "Couldn't change the login item";
 "Launch at login only works when CalmMouse runs from an app bundle (e.g. /Applications)." = "Launch at login only works when CalmMouse runs from an app bundle (e.g. /Applications).";
@@ -122,12 +121,43 @@
 "Welcome to CalmMouse" = "Welcome to CalmMouse";
 "Your Magic Mouse's whole top is a touch surface — and it stays live while you click, so pages jump around. CalmMouse fixes that." = "Your Magic Mouse's whole top is a touch surface — and it stays live while you click, so pages jump around. CalmMouse fixes that.";
 "The page holds still while you click. That's the main fix — the next steps set it up." = "The page holds still while you click. That's the main fix — the next steps set it up.";
-"Allow CalmMouse to see mouse events" = "Allow CalmMouse to see mouse events";
-"macOS calls this Accessibility access. It's how CalmMouse can tell a click from a scroll — it never sees keystrokes and never touches the network." = "macOS calls this Accessibility access. It's how CalmMouse can tell a click from a scroll — it never sees keystrokes and never touches the network.";
-"Access granted — you're all set." = "Access granted — you're all set.";
-"Turn on CalmMouse in System Settings → Privacy & Security → Accessibility." = "Turn on CalmMouse in System Settings → Privacy & Security → Accessibility.";
-"Open System Settings…" = "Open System Settings…";
-"You can also do this later — CalmMouse waits in the menu bar and starts working within two seconds of being allowed." = "You can also do this later — CalmMouse waits in the menu bar and starts working within two seconds of being allowed.";
+"Allow CalmMouse to see your mouse" = "Allow CalmMouse to see your mouse";
+"Allow CalmMouse to See Your Mouse…" = "Allow CalmMouse to See Your Mouse…";
+"Allow CalmMouse to move the pointer" = "Allow CalmMouse to move the pointer";
+"It has to notice your clicks to keep the page still while you click." = "It has to notice your clicks to keep the page still while you click.";
+"It has to notice your scrolling to change how it feels." = "It has to notice your scrolling to change how it feels.";
+"That's how your controller can work as a mouse." = "That's how your controller can work as a mouse.";
+"Can't see your mouse" = "Can't see your mouse";
+"Open System Settings" = "Open System Settings";
+"CalmMouse never sees what you type, and nothing leaves your Mac." = "CalmMouse never sees what you type, and nothing leaves your Mac.";
+"Later" = "Later";
+"Almost there" = "Almost there";
+"CalmMouse is allowed in some apps only. It needs to work in all of them." = "CalmMouse is allowed in some apps only. It needs to work in all of them.";
+"One last step" = "One last step";
+"CalmMouse is allowed. Relaunch it to start." = "CalmMouse is allowed. Relaunch it to start.";
+"You're all set" = "You're all set";
+"Allow CalmMouse" = "Allow CalmMouse";
+"Turn on the switch next to **CalmMouse**." = "Turn on the switch next to **CalmMouse**.";
+"Not in the list? Click + to add it." = "Not in the list? Click + to add it.";
+"Click **+**, then **CalmMouse**." = "Click **+**, then **CalmMouse**.";
+"Not in the list? Find it in Applications." = "Not in the list? Find it in Applications.";
+"Click **Override System Protections**." = "Click **Override System Protections**.";
+"The blue button allows some apps only." = "The blue button allows some apps only.";
+"Click **OK** on every line." = "Click **OK** on every line.";
+"CalmMouse uses this for the mouse only." = "CalmMouse uses this for the mouse only.";
+"Click **Allow**, then confirm it's you." = "Click **Allow**, then confirm it's you.";
+"Click **ⓘ** next to **CalmMouse**." = "Click **ⓘ** next to **CalmMouse**.";
+"Turn on **Control Your Entire Mac**." = "Turn on **Control Your Entire Mac**.";
+"Override System Protections" = "Override System Protections";
+"Control Your Entire Mac and All Apps" = "Control Your Entire Mac and All Apps";
+"Allow…" = "Allow…";
+"OK" = "OK";
+"CalmMouse is allowed in some apps only" = "CalmMouse is allowed in some apps only";
+"Allowed in some apps only" = "Allowed in some apps only";
+"⚠︎ Allowed in some apps only" = "⚠︎ Allowed in some apps only";
+"Relaunch CalmMouse to finish turning it on" = "Relaunch CalmMouse to finish turning it on";
+"Relaunch CalmMouse" = "Relaunch CalmMouse";
+"Relaunch to finish" = "Relaunch to finish";
 "Pick a starting point" = "Pick a starting point";
 "One click sets everything up. You can tweak any single setting afterwards — and save your own presets in Settings → Devices." = "One click sets everything up. You can tweak any single setting afterwards — and save your own presets in Settings → Devices.";
 "Try it" = "Try it";
@@ -136,11 +166,10 @@
 "Slide your finger along the surface, like a scroll." = "Slide your finger along the surface, like a scroll.";
 "The page stays put — that scroll was swallowed." = "The page stays put — that scroll was swallowed.";
 "Also try a light tap — no press needed. That's tap to click." = "Also try a light tap — no press needed. That's tap to click.";
-"Accessibility access isn't granted yet, so nothing is blocked. Go back one step to turn it on." = "Accessibility access isn't granted yet, so nothing is blocked. Go back one step to turn it on.";
+"CalmMouse isn't allowed yet, so nothing is blocked. Go back to the permission step to finish." = "CalmMouse isn't allowed yet, so nothing is blocked. Go back to the permission step to finish.";
 "It works! **1** accidental scroll calmed just now." = "It works! **1** accidental scroll calmed just now.";
 "It works! **%ld** accidental scrolls calmed just now." = "It works! **%ld** accidental scrolls calmed just now.";
 "Waiting for a click-and-slide on the Magic Mouse…" = "Waiting for a click-and-slide on the Magic Mouse…";
-"That's it" = "That's it";
 "CalmMouse keeps working from the menu bar." = "CalmMouse keeps working from the menu bar.";
 "Quick switches are in the menu bar." = "Quick switches are in the menu bar.";
 "Presets and each device's settings are in Settings → Devices." = "Presets and each device's settings are in Settings → Devices.";
@@ -171,7 +200,6 @@
 "Slow" = "Slow";
 "Fast" = "Fast";
 "Welcome Tour" = "Welcome Tour";
-"Accessibility" = "Accessibility";
 "Automatic" = "Automatic";
 "Check Now" = "Check Now";
 "Version %@" = "Version %@";

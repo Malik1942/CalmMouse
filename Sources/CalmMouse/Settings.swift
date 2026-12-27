@@ -48,6 +48,7 @@ final class Settings: ObservableObject {
         static let customPresets = "customPresets"
         static let onboardingCompleted = "onboardingCompleted"
         static let accessibilityPromptShown = "accessibilityPromptShown"
+        static let relaunchedForPermission = "relaunchedForPermission"
         static let firstLaunchDate = "firstLaunchDate"
         static let blockedScrollsTotal = "blockedScrollsTotal"
         static let starInviteFirstShown = "starInviteFirstShown"
@@ -77,6 +78,12 @@ final class Settings: ObservableObject {
     var accessibilityPromptShown: Bool {
         get { d.bool(forKey: Key.accessibilityPromptShown) }
         set { d.set(newValue, forKey: Key.accessibilityPromptShown) }
+    }
+
+    /// Set just before CalmMouse reopens itself for a new permission, cleared by the next launch.
+    var relaunchedForPermission: Bool {
+        get { d.bool(forKey: Key.relaunchedForPermission) }
+        set { d.set(newValue, forKey: Key.relaunchedForPermission) }
     }
 
     // MARK: The one-time star invite (see `SupportInvite`). Not `@Published`: nothing observes

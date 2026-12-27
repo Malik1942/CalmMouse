@@ -17,7 +17,7 @@ enum Feedback {
         var build: String
         var macOS: String
         var model: String
-        var accessibilityTrusted: Bool
+        var access: MouseAccess
         var enabled: Bool
         var tapRunning: Bool
         var mouseType: MouseTypeSetting
@@ -28,10 +28,16 @@ enum Feedback {
     /// Plain English whatever the app's language: it is read by whoever fixes the bug.
     static func diagnostics(_ d: Details) -> String {
         func onOff(_ value: Bool) -> String { value ? "on" : "off" }
+        let access: String
+        switch d.access {
+        case .none: access = "not granted"
+        case .chosenApps: access = "some apps only"
+        case .everyApp: access = "granted"
+        }
         var lines = [
             "CalmMouse \(d.version) (\(d.build))",
             "\(d.macOS), \(d.model)",
-            "Accessibility: \(d.accessibilityTrusted ? "granted" : "not granted")"
+            "Accessibility: \(access)"
                 + " · CalmMouse: \(onOff(d.enabled)) · Event tap: \(d.tapRunning ? "running" : "stopped")",
             "Mouse type: \(d.mouseType.rawValue) · Tap to click: \(onOff(d.tapToClick))",
         ]

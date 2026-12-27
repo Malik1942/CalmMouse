@@ -216,14 +216,14 @@ final class UpdateChecker: ObservableObject {
             }
 
             log.info("installed \(release.version, privacy: .public), relaunching")
-            DispatchQueue.main.async { self.relaunch(target) }
+            DispatchQueue.main.async { Self.relaunch(target) }
         } catch {
             DispatchQueue.main.async { self.state = .failed(error.localizedDescription) }
         }
     }
 
-    /// `open` waits out our exit, then launches the swapped-in bundle fresh.
-    private func relaunch(_ appURL: URL) {
+    /// `open` waits out our exit, then launches the bundle fresh.
+    static func relaunch(_ appURL: URL = Bundle.main.bundleURL) {
         let p = Process()
         p.executableURL = URL(fileURLWithPath: "/bin/sh")
         p.arguments = ["-c", "sleep 0.5; /usr/bin/open \"$0\"", appURL.path]

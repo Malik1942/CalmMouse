@@ -16,9 +16,9 @@ final class FeedbackTests: XCTestCase {
         name: "Jane's Gaming Mouse", kind: nil,
         info: .init(product: "Jane's Gaming Mouse", vendorID: 0x046D, productID: 0xC52B, transport: "USB"))
 
-    private func details(mice: [ConnectedMouse]) -> Feedback.Details {
+    private func details(mice: [ConnectedMouse], access: MouseAccess = .everyApp) -> Feedback.Details {
         Feedback.Details(version: "1.1.2", build: "10", macOS: "macOS 26.1 (25B78)", model: "Mac15,3",
-                         accessibilityTrusted: true, enabled: true, tapRunning: true,
+                         access: access, enabled: true, tapRunning: true,
                          mouseType: .automatic, tapToClick: false, mice: mice)
     }
 
@@ -39,6 +39,13 @@ final class FeedbackTests: XCTestCase {
         XCTAssertFalse(text.contains("Malik"))
         XCTAssertFalse(text.contains("Jane"))
         XCTAssertFalse(text.contains("MCHOSE"))
+    }
+
+    func testDiagnosticsTellSomeAppsFromEveryApp() {
+        // Issue #35 said "granted" with the event tap stopped, which hid what was wrong.
+        XCTAssertTrue(Feedback.diagnostics(details(mice: [], access: .everyApp)).contains("Accessibility: granted ·"))
+        XCTAssertTrue(Feedback.diagnostics(details(mice: [], access: .chosenApps)).contains("Accessibility: some apps only ·"))
+        XCTAssertTrue(Feedback.diagnostics(details(mice: [], access: .none)).contains("Accessibility: not granted ·"))
     }
 
     func testNoMouseConnectedSaysSo() {
