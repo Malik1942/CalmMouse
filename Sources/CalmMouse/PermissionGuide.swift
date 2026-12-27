@@ -15,11 +15,13 @@ final class PermissionGuideWindow: NSObject {
     /// The window the person came from, brought back once CalmMouse is allowed.
     private weak var cameFrom: NSWindow?
     private var looksForSystemSettings = 0
+    /// macOS's dialog is up: System Settings opens when the person answers it, or never.
+    private var waitsForDialog = false
 
     func open() {
         let front = NSApp.keyWindow
-        MousePermission.openSettings()
         close()
+        waitsForDialog = MousePermission.openSettings()
         guard let need = MousePermission.need, !GuideStep.steps(for: need).isEmpty else { return }
         self.need = need
         cameFrom = front
@@ -39,10 +41,14 @@ final class PermissionGuideWindow: NSObject {
             return
         }
         if panel == nil {
-            // System Settings takes a moment to open. Without it after three seconds, show the steps anyway.
             looksForSystemSettings += 1
-            let settings = Self.systemSettingsFrame()
-            if settings != nil || looksForSystemSettings > 6 { show(now, beside: settings) }
+            if let settings = Self.systemSettingsFrame() {
+                show(now, beside: settings)
+            } else if waitsForDialog {
+                if looksForSystemSettings > 240 { close() }     // two minutes: they said no, or left
+            } else if looksForSystemSettings > 6 {
+                show(now, beside: nil)      // three seconds is long enough for it to open
+            }
         } else if !Self.systemSettingsIsOpen {
             close()
         } else if now != need {

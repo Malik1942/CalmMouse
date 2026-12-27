@@ -27,17 +27,31 @@ enum MousePermission {
         return AXIsProcessTrustedWithOptions(everyApp as CFDictionary)
     }
 
-    /// Shows the system's own request. Each call can queue another dialog, so callers ask once.
-    static func request() {
+    static func shouldAskMacOS(access: MouseAccess, alreadyAsked: Bool) -> Bool {
+        access == .none && !alreadyAsked
+    }
+
+    /// Puts CalmMouse in System Settings' list and shows macOS's own dialog, whose button opens
+    /// that list. Its text doesn't say what CalmMouse needs this for, so our window says it first.
+    /// Each call can queue another dialog, so this happens once.
+    private static func askMacOS() {
+        Settings.shared.accessibilityPromptShown = true
         var options: [String: Any] = everyApp ?? [:]
         options[kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String] = true
         _ = AXIsProcessTrustedWithOptions(options as CFDictionary)
     }
 
-    static func openSettings() {
+    /// The way to the list: macOS's dialog the first time, straight there after that.
+    /// - Returns: whether the dialog is what the person sees now.
+    static func openSettings() -> Bool {
+        if shouldAskMacOS(access: access, alreadyAsked: Settings.shared.accessibilityPromptShown) {
+            askMacOS()
+            return true
+        }
         // Still opens the right list on macOS 27, whatever that list is called.
         let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
         NSWorkspace.shared.open(url)
+        return false
     }
 
     /// Removes CalmMouse's own permission records (allowed for one's own bundle without admin
@@ -52,10 +66,7 @@ enum MousePermission {
                 proc.waitUntilExit()
             } catch { continue }
         }
-        // This deliberate click is the one system dialog for the freshly reset grant. Mark it
-        // shown so the next launch doesn't queue a second dialog on top.
-        Settings.shared.accessibilityPromptShown = true
-        request()
+        Settings.shared.accessibilityPromptShown = false
         PermissionGuideWindow.shared.open()
     }
 

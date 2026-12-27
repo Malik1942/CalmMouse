@@ -47,7 +47,8 @@ brew install --cask malik1942/calmmouse/calmmouse
 Or [download CalmMouse.zip](https://github.com/Malik1942/CalmMouse/releases/latest) and drag it to
 Applications. Signed and notarized, so it opens like any other app.
 
-Then allow it once, in **System Settings → Privacy & Security**:
+Then allow it once. CalmMouse has to see your clicks and scrolls to hold the page still, and macOS
+asks you before any app can do that. It is in **System Settings → Privacy & Security**:
 
 | macOS | Where |
 |---|---|

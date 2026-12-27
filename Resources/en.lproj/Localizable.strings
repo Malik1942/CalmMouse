@@ -4,7 +4,6 @@
    Chinese as the app's sole localization and serve it to everyone. */
 
 /* Menu bar */
-"Allow CalmMouse in System Settings…" = "Allow CalmMouse in System Settings…";
 "CalmMouse enabled" = "CalmMouse enabled";
 "Don't scroll while clicking" = "Don't scroll while clicking";
 "Keep gliding after a swipe" = "Keep gliding after a swipe";
@@ -123,7 +122,14 @@
 "Your Magic Mouse's whole top is a touch surface — and it stays live while you click, so pages jump around. CalmMouse fixes that." = "Your Magic Mouse's whole top is a touch surface — and it stays live while you click, so pages jump around. CalmMouse fixes that.";
 "The page holds still while you click. That's the main fix — the next steps set it up." = "The page holds still while you click. That's the main fix — the next steps set it up.";
 "Allow CalmMouse to see your mouse" = "Allow CalmMouse to see your mouse";
-"macOS asks for this once. We'll show you where to click." = "macOS asks for this once. We'll show you where to click.";
+"Allow CalmMouse to See Your Mouse…" = "Allow CalmMouse to See Your Mouse…";
+"Allow CalmMouse to move the pointer" = "Allow CalmMouse to move the pointer";
+"It has to notice your clicks to keep the page still while you click." = "It has to notice your clicks to keep the page still while you click.";
+"It has to notice your scrolling to change how it feels." = "It has to notice your scrolling to change how it feels.";
+"That's how your controller can work as a mouse." = "That's how your controller can work as a mouse.";
+"When macOS asks, click Open System Settings." = "When macOS asks, click Open System Settings.";
+"CalmMouse can start working now." = "CalmMouse can start working now.";
+"Can't see your mouse yet" = "Can't see your mouse yet";
 "Open System Settings" = "Open System Settings";
 "CalmMouse never sees what you type, and nothing leaves your Mac." = "CalmMouse never sees what you type, and nothing leaves your Mac.";
 "Later" = "Later";
@@ -132,7 +138,6 @@
 "One last step" = "One last step";
 "CalmMouse is allowed. Relaunch it to start." = "CalmMouse is allowed. Relaunch it to start.";
 "You're all set" = "You're all set";
-"CalmMouse can see your mouse now." = "CalmMouse can see your mouse now.";
 "Allow CalmMouse" = "Allow CalmMouse";
 "Turn on the switch next to **CalmMouse**." = "Turn on the switch next to **CalmMouse**.";
 "Not in the list? Click + and find it in Applications." = "Not in the list? Click + and find it in Applications.";
@@ -150,7 +155,6 @@
 "Allow…" = "Allow…";
 "OK" = "OK";
 "CalmMouse is allowed in some apps only" = "CalmMouse is allowed in some apps only";
-"Not allowed yet" = "Not allowed yet";
 "Allowed in some apps only" = "Allowed in some apps only";
 "⚠︎ Allowed in some apps only" = "⚠︎ Allowed in some apps only";
 "Relaunch CalmMouse to finish turning it on" = "Relaunch CalmMouse to finish turning it on";

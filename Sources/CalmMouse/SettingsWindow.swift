@@ -402,7 +402,7 @@ struct PermissionRow: View {
 
     private var title: String {
         switch need {
-        case .turnOn, .add: return L("Not allowed yet")
+        case .turnOn, .add: return L("Can't see your mouse yet")
         case .widen: return L("Allowed in some apps only")
         case .relaunch: return L("Relaunch to finish")
         }

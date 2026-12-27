@@ -26,4 +26,11 @@ final class OnboardingRouteTests: XCTestCase {
         XCTAssertEqual(OnboardingRoute.steps(for: Set(DeviceKind.allCases)),
                        head + [.preset, .tryIt, .wheel, .controller, .done])
     }
+
+    func testTheMainDeviceIsTheMagicMouseWheneverThereIsOne() {
+        XCTAssertEqual(DeviceKind.main(in: [.controller, .wheelMouse, .magicMouse]), .magicMouse)
+        XCTAssertEqual(DeviceKind.main(in: [.controller, .wheelMouse]), .wheelMouse)
+        XCTAssertEqual(DeviceKind.main(in: [.controller]), .controller)
+        XCTAssertEqual(DeviceKind.main(in: []), .magicMouse)
+    }
 }

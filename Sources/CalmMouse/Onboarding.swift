@@ -59,7 +59,7 @@ private struct OnboardingView: View {
                 switch step {
                 case .devices:    SupportedDevicesStep()
                 case .detect:     DetectStep(detector: detector, introPlayed: $introPlayed)
-                case .permission: PermissionStep(need: $permissionNeed)
+                case .permission: PermissionStep(need: $permissionNeed, device: .main(in: detector.kinds))
                 case .preset:     PresetStep(settings: settings)
                 case .tryIt:      TryItStep(settings: settings, blockedCount: blockedCount)
                 case .wheel:      WheelStep(settings: settings)
@@ -151,18 +151,21 @@ struct StepNumber: View {
 
 private struct PermissionStep: View {
     @Binding var need: PermissionNeed?
+    let device: DeviceKind
     private let timer = Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        PermissionPage(need: need)
+        PermissionPage(need: need, device: device)
             .onReceive(timer) { _ in need = MousePermission.need }
     }
 }
 
-/// One sentence and one button. What to click after that is shown beside System Settings
-/// (`PermissionGuideWindow`), where it is needed.
+/// Why CalmMouse needs this, and one button. What to click after that is shown beside System
+/// Settings (`PermissionGuideWindow`), where it is needed.
 struct PermissionPage: View {
     let need: PermissionNeed?
+    /// The reason is told for the device the person has.
+    let device: DeviceKind
 
     var body: some View {
         VStack(spacing: 18) {
@@ -174,7 +177,11 @@ struct PermissionPage: View {
             case .turnOn, .add, .widen:
                 Button("Open System Settings") { PermissionGuideWindow.shared.open() }
                     .modifier(MainButton())
-                Text("CalmMouse never sees what you type, and nothing leaves your Mac.").detailText()
+                VStack(spacing: Theme.Space.small) {
+                    if need != .widen { Text("When macOS asks, click Open System Settings.") }
+                    Text("CalmMouse never sees what you type, and nothing leaves your Mac.")
+                }
+                .detailText()
             case .relaunch:
                 Button("Relaunch CalmMouse") { UpdateChecker.relaunch() }
                     .modifier(MainButton())
@@ -187,7 +194,8 @@ struct PermissionPage: View {
 
     private var title: String {
         switch need {
-        case .turnOn, .add: return L("Allow CalmMouse to see your mouse")
+        case .turnOn, .add:
+            return device == .controller ? L("Allow CalmMouse to move the pointer") : L("Allow CalmMouse to see your mouse")
         case .widen: return L("Almost there")
         case .relaunch: return L("One last step")
         case nil: return L("You're all set")
@@ -196,16 +204,27 @@ struct PermissionPage: View {
 
     private var subtitle: String {
         switch need {
-        case .turnOn, .add: return L("macOS asks for this once. We'll show you where to click.")
+        case .turnOn, .add: return device.permissionReason
         case .widen: return L("CalmMouse is allowed in some apps only. It needs to work in all of them.")
         case .relaunch: return L("CalmMouse is allowed. Relaunch it to start.")
-        case nil: return L("CalmMouse can see your mouse now.")
+        case nil: return L("CalmMouse can start working now.")
         }
     }
 
     private struct MainButton: ViewModifier {
         func body(content: Content) -> some View {
             content.buttonStyle(.borderedProminent).controlSize(.large).keyboardShortcut(.defaultAction)
+        }
+    }
+}
+
+extension DeviceKind {
+    /// What CalmMouse does with the permission, in terms of what the person will notice.
+    var permissionReason: String {
+        switch self {
+        case .magicMouse: return L("It has to notice your clicks to keep the page still while you click.")
+        case .wheelMouse: return L("It has to notice your scrolling to change how it feels.")
+        case .controller: return L("That's how your controller can work as a mouse.")
         }
     }
 }

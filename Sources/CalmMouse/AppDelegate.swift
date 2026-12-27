@@ -26,7 +26,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private let statusLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     /// One line per connected mouse that reports its charge; rebuilt each time the menu opens.
     private var batteryLines: [NSMenuItem] = []
-    private let permissionItem = NSMenuItem(title: L("Allow CalmMouse in System Settings…"), action: #selector(openPermission), keyEquivalent: "")
+    private let permissionItem = NSMenuItem(title: L("Allow CalmMouse to See Your Mouse…"), action: #selector(openPermission), keyEquivalent: "")
     private let relaunchItem = NSMenuItem(title: L("Relaunch CalmMouse"), action: #selector(relaunch), keyEquivalent: "")
     private let updateItem = NSMenuItem(title: "", action: #selector(openUpdate), keyEquivalent: "")
     private let enabledItem = NSMenuItem(title: L("CalmMouse enabled"), action: #selector(toggleEnabled), keyEquivalent: "")
@@ -83,7 +83,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         updater.onAvailabilityChanged = { [weak self] in self?.refreshMenu() }
         updater.start()
 
-        ensurePermissionThenStart()
+        superviseTap()
 
         NotificationCenter.default.addObserver(self, selector: #selector(sendFeedback),
                                                name: Feedback.sendRequested, object: nil)
@@ -124,18 +124,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     // MARK: Permission + tap lifecycle
-
-    private func ensurePermissionThenStart() {
-        // Ask for the system's grant dialog only on the first ungranted launch ever.
-        // Each request queues a fresh dialog that survives until dismissed, so asking on every
-        // launch piles them up. After the one ask, our own windows (onboarding, Settings →
-        // General) carry the "Open System Settings…" path.
-        if MousePermission.access == .none, !settings.accessibilityPromptShown {
-            settings.accessibilityPromptShown = true
-            MousePermission.request()
-        }
-        superviseTap()
-    }
 
     /// Starts, rebuilds or stops the event tap as `TapSupervisor` says, and keeps looking until
     /// nothing is missing: the permission can arrive, widen or go away at any time.

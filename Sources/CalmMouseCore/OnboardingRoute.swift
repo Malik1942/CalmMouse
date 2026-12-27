@@ -3,6 +3,12 @@ import Foundation
 /// What onboarding can find connected. A trackpad is never one of them.
 public enum DeviceKind: String, CaseIterable, Sendable {
     case magicMouse, wheelMouse, controller
+
+    /// The one to talk about when there is room for one. With nothing connected, a Magic Mouse:
+    /// it is what most people get CalmMouse for.
+    public static func main(in kinds: Set<DeviceKind>) -> DeviceKind {
+        allCases.first(where: kinds.contains) ?? .magicMouse
+    }
 }
 
 public enum OnboardingStep: String, CaseIterable, Sendable {

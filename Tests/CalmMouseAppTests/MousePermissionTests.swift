@@ -15,6 +15,14 @@ final class MousePermissionTests: XCTestCase {
         }
     }
 
+    func testMacOSIsAskedOnceAndOnlyWithoutAnyAccess() {
+        // Its dialog names the permission but not the reason, so it waits for the person's click.
+        XCTAssertTrue(MousePermission.shouldAskMacOS(access: .none, alreadyAsked: false))
+        XCTAssertFalse(MousePermission.shouldAskMacOS(access: .none, alreadyAsked: true))
+        XCTAssertFalse(MousePermission.shouldAskMacOS(access: .chosenApps, alreadyAsked: false))
+        XCTAssertFalse(MousePermission.shouldAskMacOS(access: .everyApp, alreadyAsked: false))
+    }
+
     func testResettingTheGrantClearsEveryRecordTheEventTapDependsOn() {
         // A stale PostEvent or ListenEvent record keeps a tap denied after Accessibility was
         // granted again (Mos issue 1107, macOS 27.3).

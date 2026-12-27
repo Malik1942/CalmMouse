@@ -3,7 +3,6 @@
    拖移 (drag), 辅助功能 (Accessibility), 触控板 (trackpad). */
 
 /* Menu bar */
-"Allow CalmMouse in System Settings…" = "在系统设置中允许 CalmMouse…";
 "CalmMouse enabled" = "启用 CalmMouse";
 "Don't scroll while clicking" = "点按时不滚动";
 "Keep gliding after a swipe" = "轻扫后继续滑动";
@@ -122,7 +121,14 @@
 "Your Magic Mouse's whole top is a touch surface — and it stays live while you click, so pages jump around. CalmMouse fixes that." = "妙控鼠标的整个顶面都是触控表面——而且在点按时依然生效，所以页面总是乱跳。CalmMouse 解决这个问题。";
 "The page holds still while you click. That's the main fix — the next steps set it up." = "点按时页面保持不动。这就是核心修复——接下来几步完成设置。";
 "Allow CalmMouse to see your mouse" = "允许 CalmMouse 看到你的鼠标";
-"macOS asks for this once. We'll show you where to click." = "macOS 只需要你允许一次。我们会告诉你点哪里。";
+"Allow CalmMouse to See Your Mouse…" = "允许 CalmMouse 看到你的鼠标…";
+"Allow CalmMouse to move the pointer" = "允许 CalmMouse 移动指针";
+"It has to notice your clicks to keep the page still while you click." = "它要先知道你在点按，才能让页面在点按时不乱动。";
+"It has to notice your scrolling to change how it feels." = "它要先知道你在滚动，才能调整滚动的手感。";
+"That's how your controller can work as a mouse." = "这样手柄才能当鼠标用。";
+"When macOS asks, click Open System Settings." = "macOS 询问时，点按“打开系统设置”。";
+"CalmMouse can start working now." = "CalmMouse 现在可以工作了。";
+"Can't see your mouse yet" = "还看不到你的鼠标";
 "Open System Settings" = "打开系统设置";
 "CalmMouse never sees what you type, and nothing leaves your Mac." = "CalmMouse 看不到你输入的内容，也不会把任何东西传出你的 Mac。";
 "Later" = "稍后";
@@ -131,7 +137,6 @@
 "One last step" = "最后一步";
 "CalmMouse is allowed. Relaunch it to start." = "已经允许了。重新启动 CalmMouse 就能用。";
 "You're all set" = "一切就绪";
-"CalmMouse can see your mouse now." = "CalmMouse 现在能看到你的鼠标了。";
 "Allow CalmMouse" = "允许 CalmMouse";
 "Turn on the switch next to **CalmMouse**." = "打开 **CalmMouse** 旁边的开关。";
 "Not in the list? Click + and find it in Applications." = "列表里没有？点按 + 号，在“应用程序”里找到它。";
@@ -149,7 +154,6 @@
 "Allow…" = "允许…";
 "OK" = "好";
 "CalmMouse is allowed in some apps only" = "CalmMouse 只获准用于部分 App";
-"Not allowed yet" = "尚未允许";
 "Allowed in some apps only" = "只获准用于部分 App";
 "⚠︎ Allowed in some apps only" = "⚠︎ 只获准用于部分 App";
 "Relaunch CalmMouse to finish turning it on" = "重新启动 CalmMouse 即可完成授权";
