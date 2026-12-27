@@ -36,6 +36,7 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
     func windowWillClose(_ notification: Notification) {
         // This controller stays until the next tour. The last page may keep checking something, so it goes now.
         pages.rootView = nil
+        pages.view.layoutSubtreeIfNeeded()      // while the window is still there to be updated
         // Quitting to relaunch for the permission closes it too, and then the tour goes on.
         guard !Settings.shared.relaunchedForPermission else { return }
         Settings.shared.onboardingCompleted = true

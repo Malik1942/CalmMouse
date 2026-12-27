@@ -59,8 +59,8 @@ final class MousePermissionTests: XCTestCase {
         RunLoop.main.run(until: Date().addingTimeInterval(0.1))
         XCTAssertNotNil(held)
 
-        tour.close()
-        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
+        // At once: a closed window may not be updated again.
+        autoreleasepool { tour.close() }
         XCTAssertNil(held)
     }
 
