@@ -30,11 +30,16 @@ final class PermissionGuideTests: XCTestCase {
         XCTAssertTrue(small.contains(CGRect(origin: origin, size: guide)))
     }
 
-    func testItStaysOnTheScreenWhenThereIsRoomOnNeitherSide() {
-        let settings = CGRect(x: 200, y: 0, width: 1300, height: 1080)
-        let frame = CGRect(origin: GuidePlacement.origin(for: guide, beside: settings, in: screen), size: guide)
-        XCTAssertTrue(screen.contains(frame))
-        XCTAssertGreaterThan(frame.midX, screen.midX)
+    func testWithRoomOnNeitherSideItCoversTheSidebarAndNotTheSwitches() {
+        // A MacBook set to "Larger Text" is 1280 or 1147 points wide. The switches and buttons to
+        // click are at the right edge of System Settings; its sidebar is 215 points wide.
+        for width in [1280.0, 1147] {
+            let small = CGRect(x: 0, y: 0, width: width, height: 745)
+            let settings = CGRect(x: (width - 723) / 2, y: 20, width: 723, height: 708)
+            let frame = CGRect(origin: GuidePlacement.origin(for: guide, beside: settings, in: small), size: guide)
+            XCTAssertTrue(small.contains(frame))
+            XCTAssertLessThan(frame.maxX, settings.minX + 215)
+        }
     }
 
     func testItStaysOnTheScreenWhenSystemSettingsSitsLow() {

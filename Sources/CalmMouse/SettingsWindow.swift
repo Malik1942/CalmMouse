@@ -357,7 +357,7 @@ private struct GeneralPane: View {
             }
         }
         .formStyle(.grouped)
-        .onReceive(timer) { _ in need = MousePermission.need }
+        .onReceive(timer) { _ in need = MousePermission.need(after: need) }
     }
 
     private var lowBatteryLevels: [Int] {
@@ -394,7 +394,7 @@ struct PermissionRow: View {
                     openButton
                 case .relaunch:
                     resetButton
-                    Button("Relaunch CalmMouse") { UpdateChecker.relaunch() }
+                    Button("Relaunch CalmMouse") { MousePermission.relaunch() }
                 }
             }
         }

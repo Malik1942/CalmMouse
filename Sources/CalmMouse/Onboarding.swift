@@ -11,8 +11,9 @@ extension Notification.Name {
 
 final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
     /// Live count of scrolls CalmMouse has swallowed — the "try it" step shows it ticking.
-    init(settings: Settings, blockedCount: @escaping () -> Int) {
-        let root = OnboardingView(settings: settings, blockedCount: blockedCount)
+    /// - Parameter startsAtPermission: CalmMouse relaunched itself on that page, so it goes on there.
+    init(settings: Settings, startsAtPermission: Bool, blockedCount: @escaping () -> Int) {
+        let root = OnboardingView(settings: settings, startsAtPermission: startsAtPermission, blockedCount: blockedCount)
         let hosting = NSHostingController(rootView: root)
         let window = NSWindow(contentViewController: hosting)
         window.title = L("Welcome to CalmMouse")
@@ -22,7 +23,7 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         super.init(window: window)
         window.delegate = self
-        hosting.rootView = OnboardingView(settings: settings, blockedCount: blockedCount,
+        hosting.rootView = OnboardingView(settings: settings, startsAtPermission: startsAtPermission, blockedCount: blockedCount,
                                           finish: { [weak self] in self?.close() })
     }
 
@@ -32,6 +33,8 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
     /// Closing the window — by the Finish button or the red dot — counts as done.
     /// The tour must never nag someone who already dismissed it.
     func windowWillClose(_ notification: Notification) {
+        // Quitting to relaunch for the permission closes it too, and then the tour goes on.
+        guard !Settings.shared.relaunchedForPermission else { return }
         Settings.shared.onboardingCompleted = true
     }
 }
@@ -40,6 +43,7 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
 
 private struct OnboardingView: View {
     @ObservedObject var settings: Settings
+    let startsAtPermission: Bool
     let blockedCount: () -> Int
     var finish: () -> Void = {}
 
@@ -75,6 +79,11 @@ private struct OnboardingView: View {
             footer
         }
         .frame(width: 680, height: 520)
+        .onAppear {
+            guard startsAtPermission else { return }
+            detector.start()        // the detection page, which does this, was skipped
+            index = route.firstIndex(of: .permission) ?? 0
+        }
     }
 
     private var footer: some View {
@@ -110,8 +119,9 @@ private struct OnboardingView: View {
 
     private func move(_ delta: Int) {
         // Leaving the detection page forwards fixes the route for what was found.
-        if step == .detect && delta > 0 {
+        if delta > 0 && (step == .detect || startsAtPermission && step == .permission) {
             route = OnboardingRoute.steps(for: detector.kinds)
+            detector.stop()
         }
         let next = index + delta
         if route.indices.contains(next) { index = next }
@@ -157,7 +167,7 @@ private struct PermissionStep: View {
 
     var body: some View {
         PermissionPage(need: need, device: device)
-            .onReceive(timer) { _ in need = MousePermission.need }
+            .onReceive(timer) { _ in need = MousePermission.need(after: need) }
     }
 }
 
@@ -180,7 +190,7 @@ struct PermissionPage: View {
                     .modifier(MainButton())
                 Text("CalmMouse never sees what you type, and nothing leaves your Mac.").detailText()
             case .relaunch:
-                Button("Relaunch CalmMouse") { UpdateChecker.relaunch() }
+                Button("Relaunch CalmMouse") { MousePermission.relaunch() }
                     .modifier(MainButton())
             case nil:
                 EmptyView()

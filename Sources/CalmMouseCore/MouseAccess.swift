@@ -42,11 +42,14 @@ public struct TapSupervisor {
         case settled
     }
 
-    /// Starts that fail in a row, with full access, before the running app is the likely
-    /// problem: macOS 27.3 may give a new permission only to a freshly opened app.
+    /// Starts that fail in a row, with full access, before the running app is the likely problem.
     public static let failuresBeforeRelaunch = 4
 
     private var failedStarts = 0
+    /// This copy has been running with less than full access.
+    private var wasLimited = false
+    /// Allowed while running, and macOS doesn't let events through to it.
+    private var eventsWaitForRelaunch = false
     private var startPending = false
     /// The running tap was made, or kept, without access to every app: it gets no events, and
     /// widening the access doesn't wake it up.
@@ -54,13 +57,20 @@ public struct TapSupervisor {
 
     public init() {}
 
-    public var needsRelaunch: Bool { failedStarts >= Self.failuresBeforeRelaunch }
+    public var needsRelaunch: Bool { eventsWaitForRelaunch || failedStarts >= Self.failuresBeforeRelaunch }
 
-    public mutating func next(access: MouseAccess, enabled: Bool, running: Bool) -> Action {
+    /// - Parameter eventAccess: whether macOS lets this copy handle events. From macOS 27.3 a new
+    ///   permission shows up in `access` at once, but events reach only a freshly opened app. The
+    ///   tap can be made anyway, so a running tap doesn't tell.
+    public mutating func next(access: MouseAccess, eventAccess: Bool = true, enabled: Bool, running: Bool) -> Action {
+        if access != .everyApp { wasLimited = true }
         guard enabled else {
+            let wasLimited = wasLimited
             self = TapSupervisor()
+            self.wasLimited = wasLimited
             return running ? .stop : .settled
         }
+        eventsWaitForRelaunch = access == .everyApp && wasLimited && !eventAccess
         // Only a start made with full access says anything about the running app.
         if running || access != .everyApp {
             failedStarts = 0
@@ -78,6 +88,10 @@ public struct TapSupervisor {
             tapIsStale = true
             return running ? .wait : .start
         case .everyApp:
+            if eventsWaitForRelaunch {
+                tapIsStale = true
+                return running ? .wait : .start
+            }
             if running && !tapIsStale { return .settled }
             tapIsStale = false
             startPending = true
@@ -105,5 +119,13 @@ public enum PermissionNeed: Equatable, Sendable {
             guard needsRelaunch else { return nil }
             self = .relaunch
         }
+    }
+
+    /// What to show next. Just allowed, it takes a moment to know whether this copy can use the
+    /// permission; until then what was asked for stays, so nobody reads "You're all set" too early.
+    public static func next(after shown: PermissionNeed?, pane: PermissionPane, access: MouseAccess,
+                            needsRelaunch: Bool, tapIsStarting: Bool) -> PermissionNeed? {
+        if access == .everyApp && tapIsStarting && !needsRelaunch { return shown }
+        return PermissionNeed(pane: pane, access: access, needsRelaunch: needsRelaunch)
     }
 }

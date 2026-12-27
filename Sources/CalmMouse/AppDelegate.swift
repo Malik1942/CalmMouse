@@ -94,9 +94,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // First run: the welcome tour walks through permission, presets and a try-out.
         // Later runs with permission revoked: don't sit silently in the menu bar doing
         // nothing — show the window that explains what's missing.
+        let backForPermission = settings.relaunchedForPermission
+        settings.relaunchedForPermission = false
         if !settings.onboardingCompleted {
-            openOnboarding()
-        } else if MousePermission.need != nil {
+            showOnboarding(atPermission: backForPermission)
+        } else if MousePermission.need != nil || backForPermission {
             showSettings(on: .general)      // where the permission row is
         }
 
@@ -130,7 +132,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private func superviseTap(settingsChanged: Bool = false) {
         let access = MousePermission.access
         let wasRunning = tap.isRunning
-        let action = tapSupervisor.next(access: access, enabled: settings.enabled, running: wasRunning)
+        let action = tapSupervisor.next(access: access, eventAccess: MousePermission.eventAccess,
+                                        enabled: settings.enabled, running: wasRunning)
         switch action {
         case .start:
             tap.start()
@@ -143,6 +146,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             break
         }
         MousePermission.needsRelaunch = tapSupervisor.needsRelaunch
+        MousePermission.tapIsStarting = settings.enabled && !(access == .everyApp && tap.isRunning)
 
         if action == .settled {
             tapTimer?.invalidate()
@@ -490,12 +494,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         refreshStatusIcon()
     }
 
-    @objc private func openOnboarding() {
+    @objc private func openOnboarding() { showOnboarding(atPermission: false) }
+
+    private func showOnboarding(atPermission: Bool) {
         // A fresh controller per showing, so a re-run starts at the first step
         // instead of wherever the last tour was closed.
         if onboardingWindow?.window?.isVisible != true {
             onboardingWindow = OnboardingWindowController(
-                settings: settings,
+                settings: settings, startsAtPermission: atPermission,
                 blockedCount: { [weak self] in self?.tap.swallowedCount ?? 0 })
         }
         NSApp.activate(ignoringOtherApps: true)
@@ -505,7 +511,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     @objc private func openPermission() { PermissionGuideWindow.shared.open() }
 
-    @objc private func relaunch() { UpdateChecker.relaunch() }
+    @objc private func relaunch() { MousePermission.relaunch() }
 
     /// A new GitHub issue on the bug form, with this Mac's details filled in (see `Feedback`).
     @objc private func sendFeedback() {

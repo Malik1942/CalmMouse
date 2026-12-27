@@ -114,6 +114,40 @@ final class MouseAccessTests: XCTestCase {
         _ = supervisor.next(access: .everyApp, enabled: false, running: false)
         XCTAssertFalse(supervisor.needsRelaunch)
     }
+
+    // MARK: Allowed while running, on macOS 27.3
+
+    func testAccessGivenToARunningAppNeedsARelaunchUntilEventsArrive() {
+        // The permission shows up at once, but events reach only a freshly opened app. The tap
+        // can be made, so a running tap proves nothing.
+        var supervisor = TapSupervisor()
+        XCTAssertEqual(supervisor.next(access: .none, eventAccess: false, enabled: true, running: false), .wait)
+        XCTAssertFalse(supervisor.needsRelaunch)
+        XCTAssertEqual(supervisor.next(access: .everyApp, eventAccess: false, enabled: true, running: false), .start)
+        XCTAssertTrue(supervisor.needsRelaunch)
+        XCTAssertEqual(supervisor.next(access: .everyApp, eventAccess: false, enabled: true, running: true), .wait)
+        XCTAssertTrue(supervisor.needsRelaunch)
+        // If events do start arriving, the tap made without them is rebuilt.
+        XCTAssertEqual(supervisor.next(access: .everyApp, eventAccess: true, enabled: true, running: true), .restart)
+        XCTAssertFalse(supervisor.needsRelaunch)
+    }
+
+    func testAnAppThatStartedWithFullAccessIsNeverAskedToRelaunchForIt() {
+        // Also after the relaunch, or it would be asked again and again.
+        var supervisor = TapSupervisor()
+        XCTAssertEqual(supervisor.next(access: .everyApp, eventAccess: false, enabled: true, running: false), .start)
+        XCTAssertEqual(supervisor.next(access: .everyApp, eventAccess: false, enabled: true, running: true), .settled)
+        XCTAssertFalse(supervisor.needsRelaunch)
+    }
+
+    func testAPausedCalmMouseAsksForTheRelaunchWhenItIsTurnedOn() {
+        var supervisor = TapSupervisor()
+        _ = supervisor.next(access: .none, eventAccess: false, enabled: false, running: false)
+        _ = supervisor.next(access: .everyApp, eventAccess: false, enabled: false, running: false)
+        XCTAssertFalse(supervisor.needsRelaunch)
+        _ = supervisor.next(access: .everyApp, eventAccess: false, enabled: true, running: false)
+        XCTAssertTrue(supervisor.needsRelaunch)
+    }
 }
 
 /// What the permission page has to ask for.
@@ -130,6 +164,17 @@ final class PermissionNeedTests: XCTestCase {
 
     func testFromMacOS273TheAppIsAddedStepByStep() {
         XCTAssertEqual(PermissionNeed(pane: .protectionOverride, access: .none, needsRelaunch: false), .add)
+    }
+
+    func testWhatIsShownStaysUntilTheTapRunsOrNeedsARelaunch() {
+        // Just allowed: "You're all set" has to wait until that is true.
+        func next(_ access: MouseAccess, needsRelaunch: Bool = false, tapIsStarting: Bool) -> PermissionNeed? {
+            .next(after: .turnOn, pane: .accessibility, access: access, needsRelaunch: needsRelaunch, tapIsStarting: tapIsStarting)
+        }
+        XCTAssertEqual(next(.everyApp, tapIsStarting: true), .turnOn)
+        XCTAssertNil(next(.everyApp, tapIsStarting: false))
+        XCTAssertEqual(next(.everyApp, needsRelaunch: true, tapIsStarting: true), .relaunch)
+        XCTAssertEqual(next(.none, tapIsStarting: true), .turnOn)
     }
 
     func testAccessToSomeAppsHasToBeWidened() {

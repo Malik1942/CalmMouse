@@ -19,10 +19,10 @@ echo
 echo "▶ runtime status"
 /Applications/CalmMouse.app/Contents/MacOS/CalmMouse --status || true
 echo
-if /Applications/CalmMouse.app/Contents/MacOS/CalmMouse --status 2>/dev/null | grep -q '"accessibilityTrusted" : false'; then
+if /Applications/CalmMouse.app/Contents/MacOS/CalmMouse --status 2>/dev/null | grep -qE '"mouseAccess" : "(none|chosenApps)"'; then
   cat <<'MSG'
-⚠️  Accessibility access is NOT granted, so CalmMouse can't see mouse events yet.
-   System Settings → Privacy & Security → Accessibility → enable CalmMouse.
+⚠️  CalmMouse isn't allowed to see the mouse in every app yet.
+   Click its menu-bar icon → Allow CalmMouse to See Your Mouse… and follow the steps.
    (If a stale "CalmMouse" entry is already listed, remove it with “−” and add
    /Applications/CalmMouse.app again — an old entry from an ad-hoc build won't match.)
 MSG

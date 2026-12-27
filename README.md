@@ -59,7 +59,8 @@ asks you before any app can do that. It is in **System Settings → Privacy & Se
 On macOS 27.3, **Choose Apps** isn't enough: CalmMouse has to follow the mouse in every app. macOS
 shows several warnings because this permission covers the whole Mac. CalmMouse uses it for the mouse
 and never sees keystrokes. If you allowed CalmMouse before
-updating to 27.3, macOS keeps that permission.
+updating to 27.3, macOS keeps that permission. After you allow it, CalmMouse opens itself again: macOS
+27.3 lets events through only to a freshly opened app.
 
 <p align="center">
   <img src="docs/images/welcome-devices.png" width="560" alt="The welcome tour's first page: CalmMouse makes these work better, with a rendered Magic Mouse, scroll-wheel mouse and game controller">
@@ -269,6 +270,7 @@ real identity means macOS keeps your Accessibility grant across rebuilds.
 |---|---|
 | CalmMouse says it isn't allowed, but it is on in System Settings | The stored grant has gone stale: macOS ties it to the app's code signature, so a rebuild or an old ad-hoc-signed build looks like a different app. Settings → General → **Reset grant…** (or run `tccutil reset` for `Accessibility`, `PostEvent` and `ListenEvent`, each followed by `com.calmmouse.app`). |
 | CalmMouse says it is allowed in some apps only (macOS 27.3) | Privacy & Security → System & App Protection Override → **ⓘ** next to CalmMouse → turn on **Control Your Entire Mac and All Apps**. |
+| CalmMouse keeps asking to be relaunched | Another stale record is in the way. Settings → General → **Reset grant…**, then allow it again. |
 | Nothing is blocked, `--status` shows `lastSeenDevice: null` | Device identification isn't matching your mouse. Settings → Devices → that mouse → **Treat as** → Magic Mouse tells CalmMouse what you are holding (the older `defaults write com.calmmouse.app treatUnknownContinuousAsMagicMouse -bool true` still works). Please report it with **Send Feedback…** in the menu-bar menu, which opens an issue with your mouse's hardware ID already filled in; that's a bug worth fixing properly. The mouse is recognized by its name or its hardware ID, and `otherDevicesSeen` in that output shows what yours reports as. |
 | Trackpad scrolling got caught too | `defaults write com.calmmouse.app treatUnknownContinuousAsMagicMouse -bool false`, then relaunch. |
 | Scrolling feels like it stops too long after a click | Settings → Devices → Magic Mouse → Fine-tuning → lower "Hold still after you let go". |

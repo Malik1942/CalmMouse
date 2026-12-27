@@ -14,11 +14,20 @@ enum MousePermission {
         MouseAccess(trusted: AXIsProcessTrusted(), trustedForEveryApp: trustedForEveryApp())
     }
 
-    /// Set by the app delegate, which watches the event tap.
+    /// Whether macOS lets this running copy handle events. Before macOS 27.3 that comes with the
+    /// permission; from then on it can take a relaunch.
+    static var eventAccess: Bool { pane == .accessibility || CGPreflightPostEventAccess() }
+
+    // Set by the app delegate, which watches the event tap.
     static var needsRelaunch = false
+    static var tapIsStarting = false
 
     static var need: PermissionNeed? {
         PermissionNeed(pane: pane, access: access, needsRelaunch: needsRelaunch)
+    }
+
+    static func need(after shown: PermissionNeed?) -> PermissionNeed? {
+        .next(after: shown, pane: pane, access: access, needsRelaunch: needsRelaunch, tapIsStarting: tapIsStarting)
     }
 
     /// Nil before macOS 27.3, which is the first that can allow some apps and not others.
@@ -27,8 +36,8 @@ enum MousePermission {
         return AXIsProcessTrustedWithOptions(everyApp as CFDictionary)
     }
 
-    static func shouldAskMacOS(access: MouseAccess, alreadyAsked: Bool) -> Bool {
-        access == .none && !alreadyAsked
+    static func shouldAskMacOS(pane: PermissionPane, access: MouseAccess, alreadyAsked: Bool) -> Bool {
+        pane == .accessibility && access == .none && !alreadyAsked
     }
 
     /// Puts CalmMouse in System Settings' list and shows macOS's own dialog, whose button opens
@@ -36,22 +45,33 @@ enum MousePermission {
     /// Each call can queue another dialog, so this happens once.
     private static func askMacOS() {
         Settings.shared.accessibilityPromptShown = true
-        var options: [String: Any] = everyApp ?? [:]
-        options[kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String] = true
+        let options = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true]
         _ = AXIsProcessTrustedWithOptions(options as CFDictionary)
     }
 
-    /// The way to the list: macOS's dialog the first time, straight there after that.
+    /// The way to the list: macOS's dialog the first time, straight there after that. From
+    /// macOS 27.3 there is no dialog.
     /// - Returns: whether the dialog is what the person sees now.
     static func openSettings() -> Bool {
-        if shouldAskMacOS(access: access, alreadyAsked: Settings.shared.accessibilityPromptShown) {
+        if shouldAskMacOS(pane: pane, access: access, alreadyAsked: Settings.shared.accessibilityPromptShown) {
             askMacOS()
             return true
+        }
+        if pane == .protectionOverride && access == .none {
+            // Shows nothing there. It puts CalmMouse in the list's + menu, under Recently Requested.
+            _ = CGRequestPostEventAccess()
         }
         // Still opens the right list on macOS 27, whatever that list is called.
         let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
         NSWorkspace.shared.open(url)
         return false
+    }
+
+    /// Opens CalmMouse again, for a permission that reaches only a fresh copy. The window with the
+    /// permission comes back, so the person sees that it worked.
+    static func relaunch() {
+        Settings.shared.relaunchedForPermission = true
+        UpdateChecker.relaunch()
     }
 
     /// Removes CalmMouse's own permission records (allowed for one's own bundle without admin

@@ -17,10 +17,31 @@ final class MousePermissionTests: XCTestCase {
 
     func testMacOSIsAskedOnceAndOnlyWithoutAnyAccess() {
         // Its dialog names the permission but not the reason, so it waits for the person's click.
-        XCTAssertTrue(MousePermission.shouldAskMacOS(access: .none, alreadyAsked: false))
-        XCTAssertFalse(MousePermission.shouldAskMacOS(access: .none, alreadyAsked: true))
-        XCTAssertFalse(MousePermission.shouldAskMacOS(access: .chosenApps, alreadyAsked: false))
-        XCTAssertFalse(MousePermission.shouldAskMacOS(access: .everyApp, alreadyAsked: false))
+        XCTAssertTrue(MousePermission.shouldAskMacOS(pane: .accessibility, access: .none, alreadyAsked: false))
+        XCTAssertFalse(MousePermission.shouldAskMacOS(pane: .accessibility, access: .none, alreadyAsked: true))
+        XCTAssertFalse(MousePermission.shouldAskMacOS(pane: .accessibility, access: .everyApp, alreadyAsked: false))
+    }
+
+    func testFromMacOS273TheListIsOpenedDirectly() {
+        // That macOS never shows the dialog, so waiting for it would leave the button dead.
+        XCTAssertFalse(MousePermission.shouldAskMacOS(pane: .protectionOverride, access: .none, alreadyAsked: false))
+    }
+
+    func testClosingTheTourToRelaunchIsNotFinishingIt() {
+        // Quitting closes its window. After a relaunch for the permission the tour has to go on.
+        let settings = Settings.shared
+        let before = (settings.onboardingCompleted, settings.relaunchedForPermission)
+        defer { (settings.onboardingCompleted, settings.relaunchedForPermission) = before }
+        let tour = OnboardingWindowController(settings: settings, startsAtPermission: false, blockedCount: { 0 })
+
+        settings.onboardingCompleted = false
+        settings.relaunchedForPermission = true
+        tour.windowWillClose(Notification(name: NSWindow.willCloseNotification))
+        XCTAssertFalse(settings.onboardingCompleted)
+
+        settings.relaunchedForPermission = false
+        tour.windowWillClose(Notification(name: NSWindow.willCloseNotification))
+        XCTAssertTrue(settings.onboardingCompleted)
     }
 
     func testResettingTheGrantClearsEveryRecordTheEventTapDependsOn() {

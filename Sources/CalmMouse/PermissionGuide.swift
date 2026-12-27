@@ -30,8 +30,14 @@ final class PermissionGuideWindow: NSObject {
     }
 
     private func tick() {
-        let now = MousePermission.need
-        guard let now, !GuideStep.steps(for: now).isEmpty else {
+        let now = MousePermission.need(after: need)
+        // Only while the guide is open, so right after the person allowed it, and never in a loop.
+        if now == .relaunch {
+            close()
+            MousePermission.relaunch()
+            return
+        }
+        guard let now else {
             let back = cameFrom
             close()
             if let back, back.isVisible {
@@ -126,6 +132,8 @@ enum GuidePlacement {
                 x = settings.maxX + gap
             } else if settings.minX - gap - size.width >= screen.minX {
                 x = settings.minX - gap - size.width
+            } else {
+                x = screen.minX + gap       // over the sidebar: what to click is on the right
             }
         }
         let top = min(settings?.maxY ?? screen.maxY - gap, screen.maxY)
