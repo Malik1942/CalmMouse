@@ -16,6 +16,9 @@ enum StatusReporter {
         var updatedAt: Date
         var version: String
         var accessibilityTrusted: Bool
+        /// none, chosenApps or everyApp. From macOS 27.3 `accessibilityTrusted` is true for the last two.
+        var mouseAccess: String
+        var needsRelaunch: Bool
         var enabled: Bool
         var tapRunning: Bool
         var lastSeenDevice: String?

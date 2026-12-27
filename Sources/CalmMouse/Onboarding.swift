@@ -49,6 +49,7 @@ private struct OnboardingView: View {
     @State private var route = OnboardingRoute.steps(for: [])
     @State private var index = 0
     @State private var introPlayed = false
+    @State private var permissionNeed = MousePermission.need
 
     private var step: OnboardingStep { route[index] }
 
@@ -58,7 +59,7 @@ private struct OnboardingView: View {
                 switch step {
                 case .devices:    SupportedDevicesStep()
                 case .detect:     DetectStep(detector: detector, introPlayed: $introPlayed)
-                case .permission: PermissionStep()
+                case .permission: PermissionStep(need: $permissionNeed)
                 case .preset:     PresetStep(settings: settings)
                 case .tryIt:      TryItStep(settings: settings, blockedCount: blockedCount)
                 case .wheel:      WheelStep(settings: settings)
@@ -95,6 +96,9 @@ private struct OnboardingView: View {
             if step == .done {
                 Button("Start Using CalmMouse") { finish() }
                     .keyboardShortcut(.defaultAction)
+            } else if step == .permission && permissionNeed != nil {
+                // The page's own button is the one to press.
+                Button("Later") { move(1) }
             } else {
                 Button("Continue") { move(1) }
                     .keyboardShortcut(.defaultAction)
@@ -132,42 +136,77 @@ private struct StepTitle: View {
     }
 }
 
+struct StepNumber: View {
+    let number: Int
+
+    var body: some View {
+        Text(verbatim: "\(number)")
+            .font(.caption).bold().monospacedDigit()
+            .frame(width: 18, height: 18)
+            .background(Circle().fill(Color.accentColor.opacity(0.18)))
+    }
+}
+
 // MARK: Permission
 
 private struct PermissionStep: View {
-    @State private var trusted = AXIsProcessTrusted()
+    @Binding var need: PermissionNeed?
     private let timer = Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()
 
     var body: some View {
+        PermissionPage(need: need)
+            .onReceive(timer) { _ in need = MousePermission.need }
+    }
+}
+
+/// One sentence and one button. What to click after that is shown beside System Settings
+/// (`PermissionGuideWindow`), where it is needed.
+struct PermissionPage: View {
+    let need: PermissionNeed?
+
+    var body: some View {
         VStack(spacing: 18) {
-            Image(systemName: "hand.raised.circle")
-                .font(.system(size: 56)).foregroundStyle(Color.accentColor)
-            StepTitle(title: L("Allow CalmMouse to see mouse events"),
-                      subtitle: L("macOS calls this Accessibility access. It's how CalmMouse can tell a click from a scroll — it never sees keystrokes and never touches the network."))
+            Image(systemName: need == nil ? "checkmark.circle.fill" : "hand.raised.circle")
+                .font(.system(size: 56)).foregroundStyle(need == nil ? Color.green : Color.accentColor)
+            StepTitle(title: title, subtitle: subtitle)
 
-            GroupBox {
-                HStack(spacing: 10) {
-                    Image(systemName: trusted ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
-                        .font(.title2)
-                        .foregroundStyle(trusted ? .green : .orange)
-                    Text(trusted ? L("Access granted — you're all set.")
-                                 : L("Turn on CalmMouse in System Settings → Privacy & Security → Accessibility."))
-                        .fixedSize(horizontal: false, vertical: true)
-                    Spacer()
-                    if !trusted {
-                        Button("Open System Settings…") { SettingsHelpers.openAccessibilityPane() }
-                    }
-                }
-                .padding(6)
-            }
-
-            if !trusted {
-                Text("You can also do this later — CalmMouse waits in the menu bar and starts working within two seconds of being allowed.")
-                    .font(.caption).foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
+            switch need {
+            case .turnOn, .add, .widen:
+                Button("Open System Settings") { PermissionGuideWindow.shared.open() }
+                    .modifier(MainButton())
+                Text("CalmMouse never sees what you type, and nothing leaves your Mac.").detailText()
+            case .relaunch:
+                Button("Relaunch CalmMouse") { UpdateChecker.relaunch() }
+                    .modifier(MainButton())
+            case nil:
+                EmptyView()
             }
         }
-        .onReceive(timer) { _ in trusted = AXIsProcessTrusted() }
+        .frame(maxHeight: .infinity)
+    }
+
+    private var title: String {
+        switch need {
+        case .turnOn, .add: return L("Allow CalmMouse to see your mouse")
+        case .widen: return L("Almost there")
+        case .relaunch: return L("One last step")
+        case nil: return L("You're all set")
+        }
+    }
+
+    private var subtitle: String {
+        switch need {
+        case .turnOn, .add: return L("macOS asks for this once. We'll show you where to click.")
+        case .widen: return L("CalmMouse is allowed in some apps only. It needs to work in all of them.")
+        case .relaunch: return L("CalmMouse is allowed. Relaunch it to start.")
+        case nil: return L("CalmMouse can see your mouse now.")
+        }
+    }
+
+    private struct MainButton: ViewModifier {
+        func body(content: Content) -> some View {
+            content.buttonStyle(.borderedProminent).controlSize(.large).keyboardShortcut(.defaultAction)
+        }
     }
 }
 
@@ -238,7 +277,7 @@ private struct TryItStep: View {
     @ObservedObject var settings: Settings
     let blockedCount: () -> Int
 
-    @State private var trusted = AXIsProcessTrusted()
+    @State private var allowed = MousePermission.need == nil
     @State private var count = 0
     @State private var startCount: Int?
     private let timer = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
@@ -251,21 +290,21 @@ private struct TryItStep: View {
                       subtitle: L("Grab your Magic Mouse and put the cursor over any page you can scroll — this window's background works too."))
 
             VStack(alignment: .leading, spacing: 10) {
-                tryRow(number: "1", text: L("Click and hold the mouse button."))
-                tryRow(number: "2", text: L("Slide your finger along the surface, like a scroll."))
-                tryRow(number: "3", text: L("The page stays put — that scroll was swallowed."))
+                tryRow(number: 1, text: L("Click and hold the mouse button."))
+                tryRow(number: 2, text: L("Slide your finger along the surface, like a scroll."))
+                tryRow(number: 3, text: L("The page stays put — that scroll was swallowed."))
                 if settings.tapToClick {
-                    tryRow(number: "4", text: L("Also try a light tap — no press needed. That's tap to click."))
+                    tryRow(number: 4, text: L("Also try a light tap — no press needed. That's tap to click."))
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
 
             GroupBox {
                 HStack(spacing: 10) {
-                    if !trusted {
+                    if !allowed {
                         Image(systemName: "exclamationmark.triangle.fill")
                             .foregroundStyle(.orange)
-                        Text("Accessibility access isn't granted yet, so nothing is blocked. Go back one step to turn it on.")
+                        Text("CalmMouse isn't allowed yet, so nothing is blocked. Go back to the permission step to finish.")
                             .font(.callout)
                             .fixedSize(horizontal: false, vertical: true)
                     } else if blockedHere > 0 {
@@ -288,18 +327,15 @@ private struct TryItStep: View {
             }
         }
         .onReceive(timer) { _ in
-            trusted = AXIsProcessTrusted()
+            allowed = MousePermission.need == nil
             count = blockedCount()
             if startCount == nil { startCount = count }
         }
     }
 
-    private func tryRow(number: String, text: String) -> some View {
+    private func tryRow(number: Int, text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
-            Text(number)
-                .font(.caption).bold().monospacedDigit()
-                .frame(width: 18, height: 18)
-                .background(Circle().fill(Color.accentColor.opacity(0.18)))
+            StepNumber(number: number)
             Text(text)
         }
     }

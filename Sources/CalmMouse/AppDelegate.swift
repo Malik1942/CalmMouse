@@ -17,14 +17,17 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusItem: NSStatusItem!
     private var settingsWindow: SettingsWindowController?
     private var onboardingWindow: OnboardingWindowController?
-    private var permissionTimer: Timer?
+    private var tapSupervisor = TapSupervisor()
+    private var tapTimer: Timer?
+    private var lastAccess: MouseAccess?
     private var lowBatteryFlag = false
 
     // Menu items refreshed on open.
     private let statusLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
     /// One line per connected mouse that reports its charge; rebuilt each time the menu opens.
     private var batteryLines: [NSMenuItem] = []
-    private let permissionItem = NSMenuItem(title: L("Grant Accessibility permission…"), action: #selector(openAccessibility), keyEquivalent: "")
+    private let permissionItem = NSMenuItem(title: L("Allow CalmMouse in System Settings…"), action: #selector(openPermission), keyEquivalent: "")
+    private let relaunchItem = NSMenuItem(title: L("Relaunch CalmMouse"), action: #selector(relaunch), keyEquivalent: "")
     private let updateItem = NSMenuItem(title: "", action: #selector(openUpdate), keyEquivalent: "")
     private let enabledItem = NSMenuItem(title: L("CalmMouse enabled"), action: #selector(toggleEnabled), keyEquivalent: "")
     private let perAppItem = NSMenuItem(title: L("Ignore scrolling in this app"), action: #selector(togglePerApp), keyEquivalent: "")
@@ -93,8 +96,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // nothing — show the window that explains what's missing.
         if !settings.onboardingCompleted {
             openOnboarding()
-        } else if !AXIsProcessTrusted() {
-            openSettings()
+        } else if MousePermission.need != nil {
+            showSettings(on: .general)      // where the permission row is
         }
 
         // `CalmMouse --status` asks for a snapshot from outside the process.
@@ -123,49 +126,63 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: Permission + tap lifecycle
 
     private func ensurePermissionThenStart() {
-        if AXIsProcessTrusted() {
-            startTapIfWanted()
-            return
-        }
         // Ask for the system's grant dialog only on the first ungranted launch ever.
-        // Each `prompt: true` call queues a fresh dialog that survives until dismissed,
-        // so prompting every launch piles them up. After the one ask, our own windows
-        // (onboarding, Settings → Permission) carry the "Open System Settings…" path.
-        if !settings.accessibilityPromptShown {
+        // Each request queues a fresh dialog that survives until dismissed, so asking on every
+        // launch piles them up. After the one ask, our own windows (onboarding, Settings →
+        // General) carry the "Open System Settings…" path.
+        if MousePermission.access == .none, !settings.accessibilityPromptShown {
             settings.accessibilityPromptShown = true
-            let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-            _ = AXIsProcessTrustedWithOptions(opts)
+            MousePermission.request()
         }
-        refreshStatusIcon()
-        // Poll until the user flips the switch in System Settings; no relaunch needed.
-        permissionTimer?.invalidate()
-        permissionTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] timer in
-            guard let self else { return }
-            if AXIsProcessTrusted() {
-                timer.invalidate()
-                self.permissionTimer = nil
-                self.startTapIfWanted()
-            }
-        }
+        superviseTap()
     }
 
-    private func startTapIfWanted() {
-        if settings.enabled {
+    /// Starts, rebuilds or stops the event tap as `TapSupervisor` says, and keeps looking until
+    /// nothing is missing: the permission can arrive, widen or go away at any time.
+    private func superviseTap(settingsChanged: Bool = false) {
+        let access = MousePermission.access
+        let wasRunning = tap.isRunning
+        let action = tapSupervisor.next(access: access, enabled: settings.enabled, running: wasRunning)
+        switch action {
+        case .start:
             tap.start()
-        } else {
+        case .restart:
             tap.stop()
+            tap.start()
+        case .stop:
+            tap.stop()
+        case .wait, .settled:
+            break
         }
-        // Posting the synthetic clicks needs the same Accessibility grant as the event tap,
-        // so tap-to-click rides the same lifecycle.
-        if TapController.shouldRun(enabled: settings.enabled, tapToClick: settings.tapToClick,
-                                   mouseType: settings.mouseType) {
+        MousePermission.needsRelaunch = tapSupervisor.needsRelaunch
+
+        if action == .settled {
+            tapTimer?.invalidate()
+            tapTimer = nil
+        } else if tapTimer == nil {
+            tapTimer = Timer.scheduledTimer(withTimeInterval: 1.5, repeats: true) { [weak self] _ in
+                self?.superviseTap()
+            }
+        }
+
+        if settingsChanged || access != lastAccess || tap.isRunning != wasRunning {
+            lastAccess = access
+            startWhatNeedsAccess()
+        }
+        refreshStatusIcon()
+    }
+
+    /// Posting the synthetic clicks and moving the pointer need the same grant as the event tap,
+    /// so tap to click and the controller ride the same lifecycle.
+    private func startWhatNeedsAccess() {
+        let allowed = MousePermission.access != .none
+        if allowed, TapController.shouldRun(enabled: settings.enabled, tapToClick: settings.tapToClick,
+                                            mouseType: settings.mouseType) {
             tapToClick.start()
         } else {
             tapToClick.stop()
         }
-        // Moving the pointer and clicking need the same grant.
-        gamepad.setWanted(settings.enabled && settings.controllerPointer && AXIsProcessTrusted())
-        refreshStatusIcon()
+        gamepad.setWanted(allowed && settings.enabled && settings.controllerPointer)
         writeStatusFile()
     }
 
@@ -196,10 +213,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func settingsChanged() {
         applySettings()
         ConflictMonitor.shared.refresh()
-        if AXIsProcessTrusted() { startTapIfWanted() } else { refreshStatusIcon() }
+        superviseTap(settingsChanged: true)
     }
 
-    @objc private func activeAppChanged() { updateActiveApp() }
+    @objc private func activeAppChanged() {
+        updateActiveApp()
+        superviseTap()      // coming back from System Settings is when the permission changes
+    }
 
     private func updateActiveApp() {
         let app = NSWorkspace.shared.frontmostApplication
@@ -226,6 +246,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusLine.isEnabled = false
         menu.addItem(statusLine)
         menu.addItem(permissionItem)
+        menu.addItem(relaunchItem)
         updateItem.isHidden = true
         menu.addItem(updateItem)
         starInviteItem.isHidden = true
@@ -254,14 +275,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func refreshStatusIcon() {
         guard let button = statusItem.button else { return }
-        let trusted = AXIsProcessTrusted()
+        let need = MousePermission.need
 
         // Always a Magic Mouse silhouette — in a crowded menu bar you need to know *which* app is
         // asking for something. State is carried by fill, tint and dimming instead of a new glyph.
-        if !trusted {
+        if let need {
             button.image = Self.icon(named: "magicmouse.fill")
             button.contentTintColor = .systemOrange
-            button.toolTip = L("CalmMouse needs Accessibility permission")
+            switch need {
+            case .turnOn, .add: button.toolTip = L("CalmMouse isn't allowed to see the mouse yet")
+            case .widen: button.toolTip = L("CalmMouse is allowed in some apps only")
+            case .relaunch: button.toolTip = L("Relaunch CalmMouse to finish turning it on")
+            }
         } else if !settings.enabled {
             button.image = Self.icon(named: "magicmouse")
             button.contentTintColor = nil
@@ -281,19 +306,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         }
         // Only a deliberate pause dims the icon. Something that needs the user's attention must
         // stay at full strength — a faint warning in a crowded menu bar is no warning at all.
-        button.appearsDisabled = trusted && !settings.enabled
+        button.appearsDisabled = need == nil && !settings.enabled
     }
 
     private func refreshMenu() {
-        let trusted = AXIsProcessTrusted()
+        superviseTap()
+        let need = MousePermission.need
         // The quick switches are all Magic Mouse ones; with only a wheel mouse around they
         // would do nothing, so they step aside.
         let hasMagicMouse = mice.devices(for: settings).contains { $0.kind == .magicMouse }
         // Words only when something is wrong. The switches below already say the rest.
-        let tapFailed = trusted && settings.enabled && !tap.isRunning
-        statusLine.title = L("⚠︎ Event tap failed to start")
-        statusLine.isHidden = !tapFailed
-        permissionItem.isHidden = trusted
+        let tapFailed = need == nil && settings.enabled && !tap.isRunning
+        statusLine.title = need == .widen ? L("⚠︎ Allowed in some apps only") : L("⚠︎ Event tap failed to start")
+        statusLine.isHidden = !(tapFailed || need == .widen)
+        permissionItem.isHidden = need == nil || need == .relaunch
+        relaunchItem.isHidden = need != .relaunch
 
         if let release = updater.availableRelease {
             updateItem.title = L("Update available — CalmMouse %@…", release.version)
@@ -386,6 +413,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             updatedAt: Date(),
             version: (Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String) ?? "dev",
             accessibilityTrusted: AXIsProcessTrusted(),
+            mouseAccess: MousePermission.access.rawValue,
+            needsRelaunch: MousePermission.needsRelaunch,
             enabled: settings.enabled,
             tapRunning: tap.isRunning,
             lastSeenDevice: tap.lastSeenDevice,
@@ -486,10 +515,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         onboardingWindow?.window?.makeKeyAndOrderFront(nil)
     }
 
-    @objc private func openAccessibility() {
-        let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
-        NSWorkspace.shared.open(url)
-    }
+    @objc private func openPermission() { PermissionGuideWindow.shared.open() }
+
+    @objc private func relaunch() { UpdateChecker.relaunch() }
 
     /// A new GitHub issue on the bug form, with this Mac's details filled in (see `Feedback`).
     @objc private func sendFeedback() {
@@ -500,7 +528,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             build: (info?["CFBundleVersion"] as? String) ?? "dev",
             macOS: Feedback.macOSVersion,
             model: Feedback.macModel,
-            accessibilityTrusted: AXIsProcessTrusted(),
+            access: MousePermission.access,
             enabled: settings.enabled,
             tapRunning: tap.isRunning,
             mouseType: settings.mouseType,

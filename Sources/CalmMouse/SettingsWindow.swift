@@ -314,23 +314,14 @@ private struct GeneralPane: View {
     @ObservedObject var updater: UpdateChecker
     @ObservedObject var mice: MouseEnvironment
     @State private var launchAtLogin = SettingsHelpers.launchAtLoginEnabled()
-    @State private var trusted = AXIsProcessTrusted()
+    @State private var need = MousePermission.need
     private let timer = Timer.publish(every: 2, on: .main, in: .common).autoconnect()
 
     var body: some View {
         Form {
-            // Only while it is missing: a granted permission has no row.
-            if !trusted {
-                Section {
-                    LabeledContent("Accessibility") {
-                        HStack(spacing: Theme.Space.medium) {
-                            Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.orange)
-                            Button("Reset grant…") { SettingsHelpers.resetAccessibilityGrant() }
-                                .help("Toggle already ON in System Settings but still not working? The stored grant is stale (usually after a rebuild). Reset it and grant again.")
-                            Button("Open Settings…") { SettingsHelpers.openAccessibilityPane() }
-                        }
-                    }
-                }
+            // Only while something is missing: a granted permission has no row.
+            if let need {
+                Section { PermissionRow(need: need) }
             }
 
             Section(L("CalmMouse")) {
@@ -366,7 +357,7 @@ private struct GeneralPane: View {
             }
         }
         .formStyle(.grouped)
-        .onReceive(timer) { _ in trusted = AXIsProcessTrusted() }
+        .onReceive(timer) { _ in need = MousePermission.need }
     }
 
     private var lowBatteryLevels: [Int] {
@@ -384,6 +375,46 @@ private struct GeneralPane: View {
                     settings.batteryWarningEnabled = true
                 }
             })
+    }
+}
+
+/// The missing permission, and the way to it.
+struct PermissionRow: View {
+    let need: PermissionNeed
+
+    var body: some View {
+        LabeledContent(title) {
+            HStack(spacing: Theme.Space.medium) {
+                Image(systemName: "exclamationmark.circle.fill").foregroundStyle(.orange)
+                switch need {
+                case .turnOn, .add:
+                    resetButton
+                    openButton
+                case .widen:
+                    openButton
+                case .relaunch:
+                    resetButton
+                    Button("Relaunch CalmMouse") { UpdateChecker.relaunch() }
+                }
+            }
+        }
+    }
+
+    private var title: String {
+        switch need {
+        case .turnOn, .add: return L("Not allowed yet")
+        case .widen: return L("Allowed in some apps only")
+        case .relaunch: return L("Relaunch to finish")
+        }
+    }
+
+    private var openButton: some View {
+        Button("Open Settings…") { PermissionGuideWindow.shared.open() }
+    }
+
+    private var resetButton: some View {
+        Button("Reset grant…") { MousePermission.reset() }
+            .help("Already allowed in System Settings but still not working? The stored grant is stale. Reset it and allow CalmMouse again.")
     }
 }
 
@@ -1211,31 +1242,7 @@ enum SettingsHelpers {
         }
         return SMAppService.mainApp.status == .enabled
     }
-
-    /// Removes our own TCC row (`tccutil reset Accessibility <bundle id>`) — allowed for one's own
-    /// bundle without admin rights — then re-prompts so the fresh grant matches the current signature.
-    static func resetAccessibilityGrant() {
-        let bundleID = Bundle.main.bundleIdentifier ?? "com.calmmouse.app"
-        let proc = Process()
-        proc.executableURL = URL(fileURLWithPath: "/usr/bin/tccutil")
-        proc.arguments = ["reset", "Accessibility", bundleID]
-        try? proc.run()
-        proc.waitUntilExit()
-        // Prompt again; the app's normal polling picks the grant up as soon as it's flipped.
-        // This deliberate click is the one system dialog for the freshly-reset grant — mark it
-        // shown so the next launch doesn't queue a second dialog on top.
-        Settings.shared.accessibilityPromptShown = true
-        let opts = [kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary
-        _ = AXIsProcessTrustedWithOptions(opts)
-        openAccessibilityPane()
-    }
-
-    static func openAccessibilityPane() {
-        let url = URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!
-        NSWorkspace.shared.open(url)
-    }
 }
-
 
 /// How tall the Devices pane is: what the person last dragged it to, or a window about 600 pt
 /// tall, never shorter than its left column needs, and no taller than the screen unless that
