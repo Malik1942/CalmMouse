@@ -127,7 +127,6 @@
 "It has to notice your clicks to keep the page still while you click." = "It has to notice your clicks to keep the page still while you click.";
 "It has to notice your scrolling to change how it feels." = "It has to notice your scrolling to change how it feels.";
 "That's how your controller can work as a mouse." = "That's how your controller can work as a mouse.";
-"CalmMouse can start working now." = "CalmMouse can start working now.";
 "Can't see your mouse" = "Can't see your mouse";
 "Open System Settings" = "Open System Settings";
 "CalmMouse never sees what you type, and nothing leaves your Mac." = "CalmMouse never sees what you type, and nothing leaves your Mac.";
@@ -171,7 +170,6 @@
 "It works! **1** accidental scroll calmed just now." = "It works! **1** accidental scroll calmed just now.";
 "It works! **%ld** accidental scrolls calmed just now." = "It works! **%ld** accidental scrolls calmed just now.";
 "Waiting for a click-and-slide on the Magic Mouse…" = "Waiting for a click-and-slide on the Magic Mouse…";
-"That's it" = "That's it";
 "CalmMouse keeps working from the menu bar." = "CalmMouse keeps working from the menu bar.";
 "Quick switches are in the menu bar." = "Quick switches are in the menu bar.";
 "Presets and each device's settings are in Settings → Devices." = "Presets and each device's settings are in Settings → Devices.";

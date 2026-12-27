@@ -10,12 +10,14 @@ extension Notification.Name {
 // MARK: - Window
 
 final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
+    private let pages: NSHostingController<OnboardingView?>
+
     /// Live count of scrolls CalmMouse has swallowed — the "try it" step shows it ticking.
     /// - Parameter startsAtPermission: CalmMouse relaunched itself on that page, so it goes on there.
     init(settings: Settings, startsAtPermission: Bool, blockedCount: @escaping () -> Int) {
-        let root = OnboardingView(settings: settings, startsAtPermission: startsAtPermission, blockedCount: blockedCount)
-        let hosting = NSHostingController(rootView: root)
-        let window = NSWindow(contentViewController: hosting)
+        pages = NSHostingController(rootView: OnboardingView(settings: settings, startsAtPermission: startsAtPermission,
+                                                             blockedCount: blockedCount))
+        let window = NSWindow(contentViewController: pages)
         window.title = L("Welcome to CalmMouse")
         window.styleMask = [.titled, .closable]
         window.setContentSize(NSSize(width: 680, height: 520))
@@ -23,8 +25,7 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         super.init(window: window)
         window.delegate = self
-        hosting.rootView = OnboardingView(settings: settings, startsAtPermission: startsAtPermission, blockedCount: blockedCount,
-                                          finish: { [weak self] in self?.close() })
+        pages.rootView?.finish = { [weak self] in self?.close() }
     }
 
     @available(*, unavailable)
@@ -33,6 +34,8 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
     /// Closing the window — by the Finish button or the red dot — counts as done.
     /// The tour must never nag someone who already dismissed it.
     func windowWillClose(_ notification: Notification) {
+        // This controller stays until the next tour. The last page may keep checking something, so it goes now.
+        pages.rootView = nil
         // Quitting to relaunch for the permission closes it too, and then the tour goes on.
         guard !Settings.shared.relaunchedForPermission else { return }
         Settings.shared.onboardingCompleted = true
@@ -56,6 +59,7 @@ private struct OnboardingView: View {
     @State private var permissionNeed = MousePermission.need
 
     private var step: OnboardingStep { route[index] }
+    private var isLastStep: Bool { index == route.count - 1 }
 
     var body: some View {
         VStack(spacing: 0) {
@@ -63,13 +67,13 @@ private struct OnboardingView: View {
                 switch step {
                 case .devices:    SupportedDevicesStep()
                 case .detect:     DetectStep(detector: detector, introPlayed: $introPlayed)
-                case .permission: PermissionStep(need: $permissionNeed, device: .main(in: detector.kinds))
+                case .permission: PermissionStep(need: $permissionNeed, device: .main(in: detector.kinds),
+                                                 hasMagicMouse: route.contains(.preset))
                 case .preset:     PresetStep(settings: settings)
                 case .tryIt:      TryItStep(settings: settings, blockedCount: blockedCount)
                 case .wheel:      WheelStep(settings: settings)
                 case .controller: ControllerStep(settings: settings,
                                                  hasTouchpad: gamepad.controllers.contains(where: \.hasTouchpad))
-                case .done:       DoneStep(hasMagicMouse: route.contains(.preset))
                 }
             }
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
@@ -83,6 +87,10 @@ private struct OnboardingView: View {
             guard startsAtPermission else { return }
             detector.start()        // the detection page, which does this, was skipped
             index = route.firstIndex(of: .permission) ?? 0
+        }
+        .onChange(of: detector.kinds) { kinds in
+            // What is found then decides whether that page is the last one.
+            if startsAtPermission && step == .permission { route = OnboardingRoute.steps(for: kinds) }
         }
     }
 
@@ -102,12 +110,12 @@ private struct OnboardingView: View {
             }
             Spacer()
 
-            if step == .done {
+            if step == .permission && permissionNeed != nil {
+                // The page's own button is the one to press.
+                Button("Later") { isLastStep ? finish() : move(1) }
+            } else if isLastStep {
                 Button("Start Using CalmMouse") { finish() }
                     .keyboardShortcut(.defaultAction)
-            } else if step == .permission && permissionNeed != nil {
-                // The page's own button is the one to press.
-                Button("Later") { move(1) }
             } else {
                 Button("Continue") { move(1) }
                     .keyboardShortcut(.defaultAction)
@@ -163,20 +171,23 @@ struct StepNumber: View {
 private struct PermissionStep: View {
     @Binding var need: PermissionNeed?
     let device: DeviceKind
+    let hasMagicMouse: Bool
     private let timer = Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()
 
     var body: some View {
-        PermissionPage(need: need, device: device)
+        PermissionPage(need: need, device: device, hasMagicMouse: hasMagicMouse)
             .onReceive(timer) { _ in need = MousePermission.need(after: need) }
     }
 }
 
 /// Why CalmMouse needs this, and one button. What to click after that is shown beside System
-/// Settings (`PermissionGuideWindow`), where it is needed.
+/// Settings (`PermissionGuideWindow`), where it is needed. Once it is allowed, the page says where
+/// to find CalmMouse from now on.
 struct PermissionPage: View {
     let need: PermissionNeed?
     /// The reason is told for the device the person has.
     let device: DeviceKind
+    let hasMagicMouse: Bool
 
     var body: some View {
         VStack(spacing: 18) {
@@ -193,10 +204,28 @@ struct PermissionPage: View {
                 Button("Relaunch CalmMouse") { MousePermission.relaunch() }
                     .modifier(MainButton())
             case nil:
-                EmptyView()
+                // Malik (2026-11-18): one short line each, two tips.
+                VStack(alignment: .leading, spacing: 12) {
+                    tip(symbol: "magicmouse.fill", text: L("Quick switches are in the menu bar."))
+                    tip(symbol: "slider.horizontal.3",
+                        text: hasMagicMouse ? L("Presets and each device's settings are in Settings → Devices.")
+                                            : L("Every device has its own settings in Settings → Devices."))
+                }
+                .padding(.top, 6)
             }
         }
         .frame(maxHeight: .infinity)
+    }
+
+    private func tip(symbol: String, text: String) -> some View {
+        HStack(alignment: .top, spacing: 12) {
+            Image(systemName: symbol)
+                .font(.title3)
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 26)
+            Text(text)
+                .fixedSize(horizontal: false, vertical: true)
+        }
     }
 
     private var title: String {
@@ -214,7 +243,7 @@ struct PermissionPage: View {
         case .turnOn, .add: return device.permissionReason
         case .widen: return L("CalmMouse is allowed in some apps only. It needs to work in all of them.")
         case .relaunch: return L("CalmMouse is allowed. Relaunch it to start.")
-        case nil: return L("CalmMouse can start working now.")
+        case nil: return L("CalmMouse keeps working from the menu bar.")
         }
     }
 
@@ -363,43 +392,6 @@ private struct TryItStep: View {
         HStack(alignment: .firstTextBaseline, spacing: 10) {
             StepNumber(number: number)
             Text(text)
-        }
-    }
-}
-
-// MARK: Done
-
-private struct DoneStep: View {
-    let hasMagicMouse: Bool
-
-    var body: some View {
-        VStack(spacing: 18) {
-            Image(systemName: "checkmark.seal.fill")
-                .font(.system(size: 56)).foregroundStyle(.green)
-            // Malik (2026-11-18): the old page, a long subtitle and three two-line tips, read as a wall
-            // of text. One short line each, two tips.
-            StepTitle(title: L("That's it"),
-                      subtitle: L("CalmMouse keeps working from the menu bar."))
-
-            VStack(alignment: .leading, spacing: 12) {
-                tip(symbol: "magicmouse.fill", text: L("Quick switches are in the menu bar."))
-                tip(symbol: "slider.horizontal.3",
-                    text: hasMagicMouse ? L("Presets and each device's settings are in Settings → Devices.")
-                                        : L("Every device has its own settings in Settings → Devices."))
-            }
-            .padding(.top, 6)
-        }
-        .frame(maxHeight: .infinity)    // centred: with this little text, top-aligned left half the page empty
-    }
-
-    private func tip(symbol: String, text: String) -> some View {
-        HStack(alignment: .top, spacing: 12) {
-            Image(systemName: symbol)
-                .font(.title3)
-                .foregroundStyle(Color.accentColor)
-                .frame(width: 26)
-            Text(text)
-                .fixedSize(horizontal: false, vertical: true)
         }
     }
 }

@@ -126,7 +126,6 @@
 "It has to notice your clicks to keep the page still while you click." = "它要先知道你在点按，才能让页面在点按时不乱动。";
 "It has to notice your scrolling to change how it feels." = "它要先知道你在滚动，才能调整滚动的手感。";
 "That's how your controller can work as a mouse." = "这样手柄才能当鼠标用。";
-"CalmMouse can start working now." = "CalmMouse 现在可以工作了。";
 "Can't see your mouse" = "看不到你的鼠标";
 "Open System Settings" = "打开系统设置";
 "CalmMouse never sees what you type, and nothing leaves your Mac." = "CalmMouse 看不到你输入的内容，也不会把任何东西传出你的 Mac。";
@@ -170,7 +169,6 @@
 "It works! **1** accidental scroll calmed just now." = "起作用了！刚刚安抚了 **1** 次误滚动。";
 "It works! **%ld** accidental scrolls calmed just now." = "起作用了！刚刚安抚了 **%ld** 次误滚动。";
 "Waiting for a click-and-slide on the Magic Mouse…" = "等待在妙控鼠标上按住并滑动…";
-"That's it" = "完成了";
 "CalmMouse keeps working from the menu bar." = "CalmMouse 会在菜单栏里安静地工作。";
 "Quick switches are in the menu bar." = "常用开关在菜单栏里。";
 "Presets and each device's settings are in Settings → Devices." = "预置和每个设备的设置都在设置 → 设备里。";
