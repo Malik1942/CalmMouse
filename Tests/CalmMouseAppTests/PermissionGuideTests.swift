@@ -1,3 +1,4 @@
+import SwiftUI
 import XCTest
 import CalmMouseCore
 @testable import CalmMouse
@@ -64,5 +65,32 @@ final class PermissionGuideTests: XCTestCase {
 
     func testARelaunchIsNotDoneInSystemSettings() {
         XCTAssertEqual(GuideStep.steps(for: .relaunch).count, 0)
+    }
+
+    // MARK: One line each
+
+    // Tests see the English texts, the longest ones.
+
+    func testThePermissionRowInSettingsIsOneLine() {
+        func height(_ row: some View) -> CGFloat {
+            let form = Form { row }.formStyle(.grouped).fixedSize(horizontal: false, vertical: true)
+            return NSHostingView(rootView: form.frame(width: Theme.Size.paneWidth)).fittingSize.height
+        }
+        let oneLine = height(LabeledContent("Mouse") { Button("Open") {} })
+        for need in [PermissionNeed.turnOn, .add, .widen, .relaunch] {
+            XCTAssertEqual(height(PermissionRow(need: need)), oneLine, accuracy: 4, "\(need)")
+        }
+    }
+
+    func testEveryTextInTheGuideIsOneLine() {
+        func height(_ text: some View) -> CGFloat {
+            NSHostingView(rootView: text.fixedSize(horizontal: false, vertical: true)
+                .frame(width: PermissionGuideView.textWidth)).fittingSize.height
+        }
+        for step in [PermissionNeed.turnOn, .add, .widen].flatMap(GuideStep.steps) {
+            XCTAssertEqual(height(Text(LocalizedStringKey(step.text))), height(Text(verbatim: "Click")), step.text)
+            guard let detail = step.detail else { continue }
+            XCTAssertEqual(height(Text(detail).detailText()), height(Text(verbatim: "Click").detailText()), detail)
+        }
     }
 }

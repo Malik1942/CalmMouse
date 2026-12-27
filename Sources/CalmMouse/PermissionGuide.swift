@@ -155,21 +155,21 @@ struct GuideStep {
         switch need {
         case .turnOn:
             return [GuideStep(picture: .listSwitch, text: L("Turn on the switch next to **CalmMouse**."),
-                              detail: L("Not in the list? Click + and find it in Applications."))]
+                              detail: L("Not in the list? Click + to add it."))]
         case .add:
             return [
                 GuideStep(picture: .addButton, text: L("Click **+**, then **CalmMouse**."),
                           detail: L("Not in the list? Find it in Applications.")),
                 GuideStep(picture: .overrideButton, text: L("Click **Override System Protections**."),
-                          detail: L("Not the blue button: that one allows some apps only.")),
+                          detail: L("The blue button allows some apps only.")),
                 GuideStep(picture: .warnings, text: L("Click **OK** on every line."),
-                          detail: L("macOS lists everything this permission could do. CalmMouse uses it for the mouse only.")),
-                GuideStep(picture: .allowButton, text: L("Click **Allow** at the bottom, then use Touch ID or your password.")),
+                          detail: L("CalmMouse uses this for the mouse only.")),
+                GuideStep(picture: .allowButton, text: L("Click **Allow**, then confirm it's you.")),
             ]
         case .widen:
             return [
                 GuideStep(picture: .listInfo, text: L("Click **ⓘ** next to **CalmMouse**.")),
-                GuideStep(picture: .wholeMacSwitch, text: L("Turn on **Control Your Entire Mac and All Apps**.")),
+                GuideStep(picture: .wholeMacSwitch, text: L("Turn on **Control Your Entire Mac**.")),
             ]
         case .relaunch:
             return []
@@ -178,6 +178,11 @@ struct GuideStep {
 }
 
 struct PermissionGuideView: View {
+    static let width: CGFloat = 320
+    static let padding: CGFloat = 20
+    /// What is left beside the step numbers.
+    static let textWidth = width - 2 * padding - StepNumber.size - Theme.Space.large
+
     let steps: [GuideStep]
 
     var body: some View {
@@ -195,8 +200,8 @@ struct PermissionGuideView: View {
                 }
             }
         }
-        .padding(20)
-        .frame(width: 320, alignment: .leading)
+        .padding(Self.padding)
+        .frame(width: Self.width, alignment: .leading)
     }
 }
 
@@ -250,7 +255,7 @@ private struct GuidePicture: View {
             }
         case .wholeMacSwitch:
             HStack {
-                Text(L("Control Your Entire Mac and All Apps")).fixedSize(horizontal: false, vertical: true)
+                Text(L("Control Your Entire Mac and All Apps")).lineLimit(1).minimumScaleFactor(0.8)
                 Spacer()
                 switchOn.clickHere(Capsule())
             }

@@ -137,12 +137,13 @@ private struct StepTitle: View {
 }
 
 struct StepNumber: View {
+    static let size: CGFloat = 18
     let number: Int
 
     var body: some View {
         Text(verbatim: "\(number)")
             .font(.caption).bold().monospacedDigit()
-            .frame(width: 18, height: 18)
+            .frame(width: Self.size, height: Self.size)
             .background(Circle().fill(Color.accentColor.opacity(0.18)))
     }
 }
@@ -177,11 +178,7 @@ struct PermissionPage: View {
             case .turnOn, .add, .widen:
                 Button("Open System Settings") { PermissionGuideWindow.shared.open() }
                     .modifier(MainButton())
-                VStack(spacing: Theme.Space.small) {
-                    if need != .widen { Text("When macOS asks, click Open System Settings.") }
-                    Text("CalmMouse never sees what you type, and nothing leaves your Mac.")
-                }
-                .detailText()
+                Text("CalmMouse never sees what you type, and nothing leaves your Mac.").detailText()
             case .relaunch:
                 Button("Relaunch CalmMouse") { UpdateChecker.relaunch() }
                     .modifier(MainButton())
