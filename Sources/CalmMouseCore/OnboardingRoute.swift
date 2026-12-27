@@ -16,8 +16,8 @@ public enum OnboardingStep: String, CaseIterable, Sendable {
 }
 
 /// The onboarding steps for what is connected: the same opening, then a stretch per kind of
-/// device in a fixed order. The last one, whichever it is, ends the tour. Worked out once, when the person leaves the detection
-/// page, so plugging something in later never changes how many steps are left.
+/// device in a fixed order. The last one, whichever it is, ends the tour. Fixed when the person
+/// leaves the detection page, so plugging something in later never changes how many steps are left.
 public enum OnboardingRoute {
     public static func steps(for kinds: Set<DeviceKind>) -> [OnboardingStep] {
         var steps: [OnboardingStep] = [.devices, .detect, .permission]

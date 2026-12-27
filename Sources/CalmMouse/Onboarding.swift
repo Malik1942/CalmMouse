@@ -52,7 +52,8 @@ private struct OnboardingView: View {
 
     @StateObject private var detector = DeviceDetector()
     @ObservedObject private var gamepad = GamepadController.shared
-    /// The steps for what is connected, fixed when the person leaves the detection page.
+    /// The steps for what is connected, known from the first page on so the dots don't change along
+    /// the way, and fixed when the person leaves the detection page.
     @State private var route = OnboardingRoute.steps(for: [])
     @State private var index = 0
     @State private var introPlayed = false
@@ -84,32 +85,15 @@ private struct OnboardingView: View {
         }
         .frame(width: 680, height: 520)
         .onAppear {
-            guard startsAtPermission else { return }
-            detector.start()        // the detection page, which does this, was skipped
-            index = route.firstIndex(of: .permission) ?? 0
+            detector.start()
+            if startsAtPermission { index = route.firstIndex(of: .permission) ?? 0 }
         }
-        .onChange(of: detector.kinds) { kinds in
-            // What is found then decides whether that page is the last one.
-            if startsAtPermission && step == .permission { route = OnboardingRoute.steps(for: kinds) }
-        }
+        // It stops by the time the permission page is left, and up to there every route is the same.
+        .onChange(of: detector.kinds) { route = OnboardingRoute.steps(for: $0) }
     }
 
     private var footer: some View {
-        HStack {
-            Button("Back") { move(-1) }
-                .opacity(index == 0 ? 0 : 1)
-                .disabled(index == 0)
-
-            Spacer()
-            HStack(spacing: 7) {
-                ForEach(route.indices, id: \.self) { i in
-                    Circle()
-                        .fill(i == index ? Color.accentColor : Color.primary.opacity(0.18))
-                        .frame(width: 7, height: 7)
-                }
-            }
-            Spacer()
-
+        OnboardingFooter(count: route.count, index: index, back: { move(-1) }) {
             if step == .permission && permissionNeed != nil {
                 // The page's own button is the one to press.
                 Button("Later") { isLastStep ? finish() : move(1) }
@@ -121,22 +105,48 @@ private struct OnboardingView: View {
                     .keyboardShortcut(.defaultAction)
             }
         }
-        .padding(20)
-        .background(.bar)
     }
 
     private func move(_ delta: Int) {
         // Leaving the detection page forwards fixes the route for what was found.
-        if delta > 0 && (step == .detect || startsAtPermission && step == .permission) {
-            route = OnboardingRoute.steps(for: detector.kinds)
-            detector.stop()
-        }
+        if delta > 0 && step != .devices { detector.stop() }
         let next = index + delta
         if route.indices.contains(next) { index = next }
     }
 }
 
 // MARK: Shared bits
+
+/// Back, how far along, and the button that goes on.
+struct OnboardingFooter<Next: View>: View {
+    let count: Int
+    let index: Int
+    let back: () -> Void
+    @ViewBuilder let next: Next
+
+    var body: some View {
+        HStack {
+            Button("Back", action: back)
+                .opacity(index == 0 ? 0 : 1)
+                .disabled(index == 0)
+            Spacer()
+            next
+        }
+        .overlay { dots }       // in the middle of the bar, not of the room the two buttons leave
+        .padding(20)
+        .background(.bar)
+    }
+
+    private var dots: some View {
+        HStack(spacing: 7) {
+            ForEach(0..<count, id: \.self) { i in
+                Circle()
+                    .fill(i == index ? Color.accentColor : Color.primary.opacity(0.18))
+                    .frame(width: 7, height: 7)
+            }
+        }
+    }
+}
 
 private struct StepTitle: View {
     let title: String
