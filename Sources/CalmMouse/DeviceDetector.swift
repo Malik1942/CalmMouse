@@ -20,6 +20,7 @@ final class DeviceDetector: ObservableObject {
     private let mice: MouseEnvironment
     private let gamepad: GamepadController
     private var timer: Timer?
+    var isRunning: Bool { timer != nil }
 
     init(mice: MouseEnvironment = .shared, gamepad: GamepadController = .shared) {
         self.mice = mice

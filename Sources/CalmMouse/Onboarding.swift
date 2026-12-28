@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import SwiftUI
 import CalmMouseCore
 
@@ -10,13 +11,15 @@ extension Notification.Name {
 // MARK: - Window
 
 final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
-    private let pages: NSHostingController<OnboardingView?>
+    let detector = DeviceDetector()
+    let checks = OnboardingChecks()
 
     /// Live count of scrolls CalmMouse has swallowed — the "try it" step shows it ticking.
     /// - Parameter startsAtPermission: CalmMouse relaunched itself on that page, so it goes on there.
     init(settings: Settings, startsAtPermission: Bool, blockedCount: @escaping () -> Int) {
-        pages = NSHostingController(rootView: OnboardingView(settings: settings, startsAtPermission: startsAtPermission,
-                                                             blockedCount: blockedCount))
+        let pages = NSHostingController(rootView: OnboardingView(
+            settings: settings, detector: detector, checks: checks,
+            startsAtPermission: startsAtPermission, blockedCount: blockedCount))
         let window = NSWindow(contentViewController: pages)
         window.title = L("Welcome to CalmMouse")
         window.styleMask = [.titled, .closable]
@@ -25,7 +28,7 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         super.init(window: window)
         window.delegate = self
-        pages.rootView?.finish = { [weak self] in self?.close() }
+        pages.rootView.finish = { [weak self] in self?.close() }
     }
 
     @available(*, unavailable)
@@ -34,12 +37,29 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
     /// Closing the window — by the Finish button or the red dot — counts as done.
     /// The tour must never nag someone who already dismissed it.
     func windowWillClose(_ notification: Notification) {
-        // This controller stays until the next tour. The last page may keep checking something, so it goes now.
-        pages.rootView = nil
-        pages.view.layoutSubtreeIfNeeded()      // while the window is still there to be updated
+        checks.stop()
+        detector.stop()
         // Quitting to relaunch for the permission closes it too, and then the tour goes on.
         guard !Settings.shared.relaunchedForPermission else { return }
         Settings.shared.onboardingCompleted = true
+    }
+}
+
+/// What the pages keep looking at while the tour is open. The window's controller stays until the
+/// next tour, and so may the pages, so closing the window is what ends it.
+final class OnboardingChecks {
+    private(set) var stopped = false
+    private let stopping = PassthroughSubject<Void, Never>()
+
+    func every(_ seconds: TimeInterval) -> AnyPublisher<Date, Never> {
+        guard !stopped else { return Empty().eraseToAnyPublisher() }
+        return Timer.publish(every: seconds, on: .main, in: .common).autoconnect()
+            .prefix(untilOutputFrom: stopping).eraseToAnyPublisher()
+    }
+
+    func stop() {
+        stopped = true
+        stopping.send()
     }
 }
 
@@ -47,11 +67,12 @@ final class OnboardingWindowController: NSWindowController, NSWindowDelegate {
 
 private struct OnboardingView: View {
     @ObservedObject var settings: Settings
+    @ObservedObject var detector: DeviceDetector
+    let checks: OnboardingChecks
     let startsAtPermission: Bool
     let blockedCount: () -> Int
     var finish: () -> Void = {}
 
-    @StateObject private var detector = DeviceDetector()
     @ObservedObject private var gamepad = GamepadController.shared
     /// The steps for what is connected, known from the first page on so the dots don't change along
     /// the way, and fixed when the person leaves the detection page.
@@ -70,9 +91,9 @@ private struct OnboardingView: View {
                 case .devices:    SupportedDevicesStep()
                 case .detect:     DetectStep(detector: detector, introPlayed: $introPlayed)
                 case .permission: PermissionStep(need: $permissionNeed, device: .main(in: detector.kinds),
-                                                 hasMagicMouse: route.contains(.preset))
+                                                 hasMagicMouse: route.contains(.preset), timer: checks.every(1.5))
                 case .preset:     PresetStep(settings: settings)
-                case .tryIt:      TryItStep(settings: settings, blockedCount: blockedCount)
+                case .tryIt:      TryItStep(settings: settings, blockedCount: blockedCount, timer: checks.every(0.5))
                 case .wheel:      WheelStep(settings: settings)
                 case .controller: ControllerStep(settings: settings,
                                                  hasTouchpad: gamepad.controllers.contains(where: \.hasTouchpad))
@@ -183,7 +204,7 @@ private struct PermissionStep: View {
     @Binding var need: PermissionNeed?
     let device: DeviceKind
     let hasMagicMouse: Bool
-    private let timer = Timer.publish(every: 1.5, on: .main, in: .common).autoconnect()
+    let timer: AnyPublisher<Date, Never>
 
     var body: some View {
         PermissionPage(need: need, device: device, hasMagicMouse: hasMagicMouse)
@@ -342,11 +363,11 @@ private struct ChoiceCard: View {
 private struct TryItStep: View {
     @ObservedObject var settings: Settings
     let blockedCount: () -> Int
+    let timer: AnyPublisher<Date, Never>
 
     @State private var allowed = MousePermission.need == nil
     @State private var count = 0
     @State private var startCount: Int?
-    private let timer = Timer.publish(every: 0.5, on: .main, in: .common).autoconnect()
 
     private var blockedHere: Int { max(0, count - (startCount ?? count)) }
 
