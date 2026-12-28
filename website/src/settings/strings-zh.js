@@ -193,7 +193,7 @@ export const APP_ZH = {
   "Settings…": "设置…",
   "Shortcuts": "快捷键",
   "Show": "显示",
-  "Show battery in menu bar": "在菜单栏显示电量",
+  "Show battery percentage in menu bar": "在菜单栏显示电量百分比",
   "Sideways swipes do nothing.": "横向轻扫不起作用。",
   "Size of the tap area": "轻点区域大小",
   "Slide a finger on the touchpad\nor push the left stick.": "在触控板上滑动一根手指，\n或推左摇杆。",

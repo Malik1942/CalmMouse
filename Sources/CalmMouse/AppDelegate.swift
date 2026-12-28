@@ -1,4 +1,5 @@
 import AppKit
+import Combine
 import ServiceManagement
 import CalmMouseCore
 
@@ -11,6 +12,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private lazy var tapToClick = TapController(recognizer: tapRecognizer)
     private let updater = UpdateChecker()
     private let mice = MouseEnvironment.shared
+    private var miceChanges: AnyCancellable?
     private let pointerSpeed = PointerSpeedController()
     private let gamepad = GamepadController.shared
 
@@ -20,7 +22,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var tapSupervisor = TapSupervisor()
     private var tapTimer: Timer?
     private var lastAccess: MouseAccess?
-    private var lowBatteryFlag = false
 
     // Menu items refreshed on open.
     private let statusLine = NSMenuItem(title: "", action: nil, keyEquivalent: "")
@@ -50,6 +51,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         mice.refresh()
         // A mouse waking up or being connected with no window open.
         pointerSpeed.onMouseAppeared = { [weak self] in self?.mice.refresh() }
+        mice.refreshWhenOneGoes()
 
         // Options + Create held on the controller: the same switch as the menu's.
         gamepad.onToggleRequested = { [weak self] in
@@ -63,8 +65,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
         NotificationCenter.default.addObserver(self, selector: #selector(settingsChanged),
                                                name: Settings.didChange, object: nil)
-        NotificationCenter.default.addObserver(self, selector: #selector(batteryWarned(_:)),
-                                               name: BatteryMonitor.didWarn, object: nil)
         // Per-app rules follow the frontmost app.
         NSWorkspace.shared.notificationCenter.addObserver(
             self, selector: #selector(activeAppChanged),
@@ -80,6 +80,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             self?.mice.connected.filter { $0.kind != .magicMouse }.map(\.name) ?? []
         }
         battery.start()
+        miceChanges = mice.$connected.dropFirst().receive(on: DispatchQueue.main).sink { [weak self] _ in
+            self?.miceChanged()
+        }
         ConflictMonitor.shared.start(settings: settings, mice: mice)
 
         updater.onAvailabilityChanged = { [weak self] in self?.refreshMenu() }
@@ -221,6 +224,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         battery.poll()
     }
 
+    /// The icon shows whether a mouse is connected and how full its battery is.
+    private func miceChanged() {
+        battery.poll()
+        refreshStatusIcon()
+        guard !mice.connected.isEmpty, battery.latest == nil else { return }
+        // One that just connected may not have reported its level yet.
+        DispatchQueue.main.asyncAfter(deadline: .now() + 5) { [weak self] in self?.battery.poll() }
+    }
+
     private func updateActiveApp() {
         let app = NSWorkspace.shared.frontmostApplication
         blocker.setActiveApp(bundleID: app?.bundleIdentifier)
@@ -228,11 +240,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     }
 
     @objc private func statusRequested() { writeStatusFile() }
-
-    @objc private func batteryWarned(_ note: Notification) {
-        lowBatteryFlag = true
-        refreshStatusIcon()
-    }
 
     // MARK: Status item
 
@@ -267,8 +274,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.menu = menu
     }
 
-    /// - Parameter warning: the color of an icon that asks for attention. It is part of the image: macOS 26
-    ///   draws a status item with a `contentTintColor` in black.
+    /// - Parameter warning: the color of a low battery. It is part of the image: macOS 26 draws a status item
+    ///   with a `contentTintColor` in black.
     static func icon(named name: String, warning: NSColor? = nil) -> NSImage? {
         let image = NSImage(systemSymbolName: name, accessibilityDescription: "CalmMouse")
         if let warning { return image?.withSymbolConfiguration(.init(paletteColors: [warning])) }
@@ -276,41 +283,69 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         return image
     }
 
+    /// The mouse filled from the bottom up to its battery level and hollow above it, or solid with no
+    /// level to show. All of it takes the warning color: at 9% there is hardly any fill to see it in.
+    static func icon(filledTo percent: Int?, warning: NSColor? = nil) -> NSImage? {
+        guard let solid = icon(named: "magicmouse.fill", warning: warning),
+              let hollow = icon(named: "magicmouse", warning: warning) else { return nil }
+        guard let percent else { return solid }
+
+        // The space inside the outline, as shares of the symbol's height.
+        let floor = 2.0 / 17, ceiling = 14.5 / 17
+        let level = floor + (ceiling - floor) * Double(min(max(percent, 0), 100)) / 100
+        let size = solid.size
+        // On a half point, so the edge is sharp on a Retina display.
+        let filled = NSRect(x: 0, y: 0, width: size.width, height: (size.height * level * 2).rounded() / 2)
+
+        let image = NSImage(size: size, flipped: false) { bounds in
+            hollow.draw(in: bounds)
+            // In place of the hollow mouse, not over it: the logo is cut out of one and drawn in the other.
+            solid.draw(in: filled, from: filled, operation: .copy, fraction: 1)
+            return true
+        }
+        image.isTemplate = warning == nil
+        image.accessibilityDescription = solid.accessibilityDescription
+        return image
+    }
+
+    /// What the menu-bar icon says: hollow with no mouse connected, else the mouse filled to its battery
+    /// level, red while that is low. Whenever CalmMouse can't work it is the hollow one, which the menu bar dims.
+    static func statusIcon(working: Bool, connected: Bool, percent: Int?, low: Bool) -> NSImage? {
+        guard working, connected else { return icon(named: "magicmouse") }
+        return icon(filledTo: percent, warning: low ? .systemRed : nil)
+    }
+
     private func refreshStatusIcon() {
         guard let button = statusItem.button else { return }
         let need = MousePermission.need
+        let working = need == nil && settings.enabled && tap.isRunning
 
-        // Always a Magic Mouse silhouette — in a crowded menu bar you need to know *which* app is
-        // asking for something. State is carried by fill, tint and dimming instead of a new glyph.
+        // Always a Magic Mouse silhouette, so that in a crowded menu bar you can tell which app it is.
+        button.image = Self.statusIcon(working: working, connected: !mice.connected.isEmpty,
+                                       percent: battery.latest?.percent, low: battery.isLow)
+        button.appearsDisabled = !working
+
         if let need {
-            button.image = Self.icon(named: "magicmouse.fill", warning: .systemOrange)
             switch need {
             case .turnOn, .add: button.toolTip = L("CalmMouse isn't allowed to see the mouse yet")
             case .widen: button.toolTip = L("CalmMouse is allowed in some apps only")
             case .relaunch: button.toolTip = L("Relaunch CalmMouse to finish turning it on")
             }
         } else if !settings.enabled {
-            button.image = Self.icon(named: "magicmouse")
             button.toolTip = L("CalmMouse is paused")
         } else if !tap.isRunning {
-            button.image = Self.icon(named: "magicmouse.fill", warning: .systemOrange)
             button.toolTip = L("CalmMouse couldn't start its event tap")
-        } else if lowBatteryFlag {
-            button.image = Self.icon(named: "magicmouse.fill", warning: .systemYellow)
+        } else if battery.isLow {
             button.toolTip = L("CalmMouse — active · Mouse battery low")
         } else {
-            button.image = Self.icon(named: "magicmouse.fill")
             button.toolTip = L("CalmMouse — active")
         }
-        // Only a deliberate pause dims the icon. Something that needs the user's attention must
-        // stay at full strength — a faint warning in a crowded menu bar is no warning at all.
-        button.appearsDisabled = need == nil && !settings.enabled
 
-        // The level stands where macOS puts its own battery's: before the icon.
-        let level = BatteryMonitor.menuBarText(battery.readings, shown: settings.batteryInMenuBar)
-        button.title = level ?? ""
-        button.imagePosition = level == nil ? .imageOnly : .imageTrailing
-        statusItem.length = level == nil ? NSStatusItem.squareLength : NSStatusItem.variableLength
+        // The percentage stands where macOS puts its own battery's: before the icon.
+        let percentage = BatteryMonitor.menuBarText(battery.readings, shown: settings.batteryPercentageInMenuBar)
+        button.title = percentage ?? ""
+        button.imagePosition = percentage == nil ? .imageOnly : .imageTrailing
+        statusItem.length = percentage == nil ? NSStatusItem.squareLength : NSStatusItem.variableLength
     }
 
     private func refreshMenu() {
@@ -502,8 +537,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSApp.activate(ignoringOtherApps: true)
         settingsWindow?.showWindow(nil)
         settingsWindow?.window?.makeKeyAndOrderFront(nil)
-        lowBatteryFlag = false
-        refreshStatusIcon()
     }
 
     @objc private func openOnboarding() { showOnboarding(atPermission: false) }

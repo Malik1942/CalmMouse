@@ -115,7 +115,7 @@
 /* Battery tab */
 "Magic Mouse" = "巧控滑鼠";
 "Low battery warning" = "電量不足警告";
-"Show battery in menu bar" = "在選單列顯示電量";
+"Show battery percentage in menu bar" = "在選單列顯示電量百分比";
 
 /* Onboarding */
 "Welcome to CalmMouse" = "歡迎使用 CalmMouse";

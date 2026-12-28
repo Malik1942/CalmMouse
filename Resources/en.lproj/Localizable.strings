@@ -116,7 +116,7 @@
 /* Battery tab */
 "Magic Mouse" = "Magic Mouse";
 "Low battery warning" = "Low battery warning";
-"Show battery in menu bar" = "Show battery in menu bar";
+"Show battery percentage in menu bar" = "Show battery percentage in menu bar";
 
 /* Onboarding */
 "Welcome to CalmMouse" = "Welcome to CalmMouse";

@@ -134,7 +134,7 @@ to pick White or Black. Point at a Magic Mouse setting and the mouse on the left
 | **Game controller as a mouse** | Off until you turn it on: from the menu bar (the switch appears while a controller is connected), Settings → Devices, or by holding the controller's two small middle buttons. The left stick points, faster the further you push, and the right stick scrolls. ✕ / A or a left-stick press clicks; ○ / B or a right-stick press right-clicks; hold and move to drag. The nudge a stick gets when you press it is ignored for a moment, so the click lands where you aimed. Works over a cable, Bluetooth or a 2.4G receiver, for any controller macOS can read: PlayStation, Xbox, Switch Pro, MFi and most generic ones. |
 | **PS5 / PS4 touchpad** | Slide a finger to point, tap to click, tap with two fingers to right-click, slide two fingers to scroll, press the pad down to click and drag. |
 | **Pause while playing games** | While the frontmost app is a game, the controller is left to the game. On by default. |
-| **Battery warning** | A notification when any mouse that reports its level drops below a threshold you set, so it doesn't die mid-afternoon. Settings → General can also show the level next to the menu-bar icon. |
+| **Battery warning** | A notification when any mouse that reports its level drops below a threshold you set, so it doesn't die mid-afternoon. The menu-bar icon fills up to the level, and Settings → General can show the percentage beside it. |
 | **Other mouse apps** | Devices says so when Mac Mouse Fix, LinearMouse, Mos, Scroll Reverser, BetterTouchTool, SteerMouse, Logi Options+ or a similar app is changing the same thing as CalmMouse, so a doubled reverse or glide doesn't go unexplained. |
 | **Presets** | Three one-click starting points at the top of Settings → Devices (*Just fix clicking*, *Extra steady*, *Trackpad feel*) that set the Scrolling and Clicking options in one go. Everything stays tweakable afterwards, and **Save as Preset…** keeps your own setup. Per-app rules and shortcuts are never touched. |
 | **In-app updates** | CalmMouse checks the releases feed twice a day; a new version shows up as a menu-bar item and in Settings → General with its release notes. One click downloads, verifies the signature is ours, swaps the app in place, and relaunches. |
@@ -144,8 +144,8 @@ Clicks that land in the middle of a scroll are handled gracefully: the app that 
 clean zero-delta `ended` event instead of a gesture that never finishes, and the momentum tail is
 dropped so the page doesn't keep coasting under your click.
 
-The menu-bar icon carries state: orange when it needs attention, dimmed when paused, yellow when the
-mouse battery is low.
+The menu-bar icon is your mouse: hollow with none connected, filled up to its battery level when one is,
+and red while that is low. It is dimmed when CalmMouse is paused or missing its permission.
 
 <p align="center">
   <img src="docs/images/settings-advanced.png" width="480" alt="Settings, Advanced: per-app rules for Figma and Rhino, and modifier shortcuts (⌘ zooms, ⌥ scrolls sideways)">

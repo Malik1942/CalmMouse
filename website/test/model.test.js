@@ -100,7 +100,7 @@ test("General shows the version, the update check and the battery choices", () =
   assert.deepEqual(findRow(sections, "batteryWarning").options.filter((o) => !o.divider).map((o) => o.label),
     ["Off", "Below 10%", "Below 15%", "Below 20%", "Below 30%", "Below 50%"]);
   assert.equal(findRow(sections, "batteryWarning").value, 15);
-  assert.equal(findRow(sections, "batteryInMenuBar").on, false);
+  assert.equal(findRow(sections, "batteryPercentageInMenuBar").on, false);
 });
 
 test("Advanced: Choose… adds the example app's rule and Remove takes it away", () => {

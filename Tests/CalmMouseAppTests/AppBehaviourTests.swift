@@ -279,10 +279,49 @@ final class AppBehaviourTests: XCTestCase {
         XCTAssertNil(BatteryMonitor.menuBarText([], shown: true), "no mouse reports a level")
     }
 
-    func testTheMenuBarShowsNoBatteryUntilItIsTurnedOn() {
+    func testTheMenuBarShowsNoPercentageUntilItIsTurnedOn() {
         // What someone who never touched the switch has: the registered default.
         _ = Settings.shared
         let registered = UserDefaults.standard.volatileDomain(forName: UserDefaults.registrationDomain)
-        XCTAssertEqual(registered["batteryInMenuBar"] as? Bool, false)
+        XCTAssertEqual(registered["batteryPercentageInMenuBar"] as? Bool, false)
+    }
+
+    /// A monitor that reads these levels, one after the other, instead of the mice of this Mac.
+    private func monitor(reading levels: [Int?]) -> BatteryMonitor {
+        var next = levels.makeIterator()
+        let monitor = BatteryMonitor()
+        monitor.magicMice = {
+            guard let level = next.next() ?? nil else { return [] }
+            return [BatteryMonitor.Reading(percent: level, deviceName: "Magic Mouse")]
+        }
+        return monitor
+    }
+
+    func testAMouseIsLowOnlyWhileItsBatteryIs() {
+        let monitor = monitor(reading: [80, 9, 87])
+        monitor.poll()
+        XCTAssertFalse(monitor.isLow)
+        monitor.poll()
+        XCTAssertTrue(monitor.isLow)
+        monitor.poll()
+        XCTAssertFalse(monitor.isLow, "it was charged")
+    }
+
+    func testNoMouseIsLowOnceItIsGone() {
+        let monitor = monitor(reading: [9, nil])
+        monitor.poll()
+        XCTAssertTrue(monitor.isLow)
+        monitor.poll()
+        XCTAssertFalse(monitor.isLow)
+    }
+
+    func testLowIsWhatSettingsSays() {
+        let monitor = monitor(reading: [18])
+        monitor.poll()
+        XCTAssertFalse(monitor.isLow, "the warning starts at 15%")
+        monitor.threshold = 20
+        XCTAssertTrue(monitor.isLow)
+        monitor.enabled = false
+        XCTAssertFalse(monitor.isLow, "the warning is off")
     }
 }
