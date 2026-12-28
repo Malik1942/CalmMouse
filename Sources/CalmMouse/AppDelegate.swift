@@ -69,6 +69,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         NSWorkspace.shared.notificationCenter.addObserver(
             self, selector: #selector(activeAppChanged),
             name: NSWorkspace.didActivateApplicationNotification, object: nil)
+        NSWorkspace.shared.notificationCenter.addObserver(
+            self, selector: #selector(macWokeUp), name: NSWorkspace.didWakeNotification, object: nil)
         updateActiveApp()
 
         battery.onUpdate = { [weak self] _ in
@@ -211,6 +213,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     @objc private func activeAppChanged() {
         updateActiveApp()
         superviseTap()      // coming back from System Settings is when the permission changes
+    }
+
+    /// The mouse may have come and gone while CalmMouse wasn't running, and used some battery.
+    @objc private func macWokeUp() {
+        tapToClick.listenAgain()
+        battery.poll()
     }
 
     private func updateActiveApp() {

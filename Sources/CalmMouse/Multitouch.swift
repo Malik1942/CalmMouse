@@ -1,4 +1,5 @@
 import Foundation
+import IOKit
 import os
 
 /// Runtime bridge to the private MultitouchSupport framework — the only way to see raw touches
@@ -58,6 +59,8 @@ enum Multitouch {
         let isBuiltIn: @convention(c) (DeviceRef) -> Bool
         let getFamilyID: @convention(c) (DeviceRef, UnsafeMutablePointer<Int32>) -> Int32
         let getDeviceID: @convention(c) (DeviceRef, UnsafeMutablePointer<UInt64>) -> Int32
+        /// Not required: without it a mouse is told apart by its device ID alone.
+        let getService: (@convention(c) (DeviceRef) -> io_service_t)?
     }
 
     private static let api: API? = {
@@ -90,7 +93,8 @@ enum Multitouch {
         }
         return API(createList: createList, registerCallback: register, unregisterCallback: unregister,
                    start: start, stop: stop, isBuiltIn: isBuiltIn, getFamilyID: getFamilyID,
-                   getDeviceID: getID)
+                   getDeviceID: getID,
+                   getService: sym("MTDeviceGetService", as: (@convention(c) (DeviceRef) -> io_service_t).self))
     }()
 
     static var isAvailable: Bool { api != nil }
@@ -120,7 +124,17 @@ enum Multitouch {
         return (list, result)
     }
 
-    static func deviceID(_ device: DeviceRef) -> UInt64 {
+    /// Which connection of a mouse this is. The device ID belongs to the mouse and is the same when it
+    /// comes back; the registry entry is new every time, and the old one sends no more touches.
+    static func connectionID(_ device: DeviceRef) -> UInt64 {
+        var id: UInt64 = 0
+        guard let getService = api?.getService,
+              IORegistryEntryGetRegistryEntryID(getService(device), &id) == KERN_SUCCESS
+        else { return deviceID(device) }
+        return id
+    }
+
+    private static func deviceID(_ device: DeviceRef) -> UInt64 {
         guard let api else { return 0 }
         var id: UInt64 = 0
         _ = api.getDeviceID(device, &id)

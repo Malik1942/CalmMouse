@@ -3,6 +3,14 @@ import CoreGraphics
 import os
 import CalmMouseCore
 
+/// Where tap to click finds Magic Mice and their touches. Tests put a mouse of their own here.
+struct TouchSource {
+    var devices: () -> (owner: CFMutableArray?, devices: [Multitouch.DeviceRef]) = Multitouch.magicMouseDevices
+    var connection: (Multitouch.DeviceRef) -> UInt64 = Multitouch.connectionID
+    var listen: (Multitouch.DeviceRef, Multitouch.FrameCallback) -> Void = Multitouch.listen
+    var unlisten: (Multitouch.DeviceRef, Multitouch.FrameCallback) -> Void = Multitouch.unlisten
+}
+
 /// Owns tap-to-click: listens to Magic Mouse contact frames, runs the TapRecognizer, and posts
 /// synthetic left clicks. All state is touched on the main queue only.
 final class TapController {
@@ -18,12 +26,13 @@ final class TapController {
     static let syntheticClickTag: Int64 = 0x476D_546B // "GmTk"
 
     private let recognizer: TapRecognizer
+    private let source: TouchSource
     private let log = Logger(subsystem: "com.calmmouse.app", category: "tap-to-click")
 
     private var devices: [Multitouch.DeviceRef] = []
     /// Owns the device refs in `devices`; releasing it invalidates them (see magicMouseDevices).
     private var deviceListOwner: CFMutableArray?
-    private var deviceIDs: Set<UInt64> = []
+    private var connections: Set<UInt64> = []
     private var rescanTimer: Timer?
 
     // Observability: exposed in the status file so a dead pipeline is diagnosable from outside.
@@ -69,8 +78,9 @@ final class TapController {
 
     fileprivate static var shared: TapController?
 
-    init(recognizer: TapRecognizer) {
+    init(recognizer: TapRecognizer, source: TouchSource = TouchSource()) {
         self.recognizer = recognizer
+        self.source = source
         TapController.shared = self
     }
 
@@ -83,7 +93,7 @@ final class TapController {
         // and re-attach when its membership changes. Cheap (a registry snapshot every few seconds).
         rescanTimer?.invalidate()
         rescanTimer = Timer.scheduledTimer(withTimeInterval: 5, repeats: true) { [weak self] _ in
-            self?.rescanIfChanged()
+            self?.rescan()
         }
     }
 
@@ -97,12 +107,12 @@ final class TapController {
 
     private func attachDevices() {
         detachDevices()
-        let found = Multitouch.magicMouseDevices()
+        let found = source.devices()
         deviceListOwner = found.owner
         devices = found.devices
-        deviceIDs = Set(devices.map { Multitouch.deviceID($0) })
+        connections = Set(devices.map(source.connection))
         for device in devices {
-            Multitouch.listen(device, frameCallback)
+            source.listen(device, frameCallback)
         }
         if !devices.isEmpty {
             log.info("listening for touches on \(self.devices.count) Magic Mouse device(s)")
@@ -111,21 +121,27 @@ final class TapController {
 
     private func detachDevices() {
         for device in devices {
-            Multitouch.unlisten(device, frameCallback)
+            source.unlisten(device, frameCallback)
         }
         devices.removeAll()
-        deviceIDs.removeAll()
+        connections.removeAll()
         deviceListOwner = nil
     }
 
-    private func rescanIfChanged() {
-        let current = Set(Multitouch.magicMouseDevices().devices.map { Multitouch.deviceID($0) })
-        if current != deviceIDs {
-            log.info("Magic Mouse device set changed — re-attaching")
-            attachDevices()
-            endDragIfActive()
-            recognizer.reset()
+    func rescan() {
+        if Set(source.devices().devices.map(source.connection)) != connections {
+            log.info("Magic Mouse connections changed — re-attaching")
+            listenAgain()
         }
+    }
+
+    /// Starts over with the mice connected now. For a Mac that just woke up, where touches may have
+    /// stopped coming without anything looking different.
+    func listenAgain() {
+        guard rescanTimer != nil else { return }
+        attachDevices()
+        endDragIfActive()
+        recognizer.reset()
     }
 
     // MARK: Context from the event tap (main thread)
