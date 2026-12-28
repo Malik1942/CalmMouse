@@ -77,6 +77,7 @@ export function createSettings() {
     enabled: true,
     launchAtLogin: true,
     batteryWarning: 15,
+    batteryInMenuBar: false,
     modifierActions: {},
     showCombinations: false,
     rule: null,
@@ -201,6 +202,7 @@ export function generalSections(s, { version, update }) {
         switchRow("launchAtLogin", "Launch at login", s.launchAtLogin),
         popup("batteryWarning", "Low battery warning", s.batteryWarning,
           [{ value: 0, label: "Off" }, { divider: true }, ...BATTERY_LEVELS.map((n) => ({ value: n, label: `Below ${n}%` }))]),
+        switchRow("batteryInMenuBar", "Show battery in menu bar", s.batteryInMenuBar),
       ],
     },
     {

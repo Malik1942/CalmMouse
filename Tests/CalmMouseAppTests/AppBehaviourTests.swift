@@ -272,4 +272,17 @@ final class AppBehaviourTests: XCTestCase {
         XCTAssertEqual(BatteryMonitor.lowest([home, office]), office)
         XCTAssertNil(BatteryMonitor.lowest([]))
     }
+
+    func testTheMenuBarShowsTheEmptiestMouseOnlyWhenAsked() {
+        XCTAssertEqual(BatteryMonitor.menuBarText([home, office], shown: true), "12%")
+        XCTAssertNil(BatteryMonitor.menuBarText([home, office], shown: false))
+        XCTAssertNil(BatteryMonitor.menuBarText([], shown: true), "no mouse reports a level")
+    }
+
+    func testTheMenuBarShowsNoBatteryUntilItIsTurnedOn() {
+        // What someone who never touched the switch has: the registered default.
+        _ = Settings.shared
+        let registered = UserDefaults.standard.volatileDomain(forName: UserDefaults.registrationDomain)
+        XCTAssertEqual(registered["batteryInMenuBar"] as? Bool, false)
+    }
 }

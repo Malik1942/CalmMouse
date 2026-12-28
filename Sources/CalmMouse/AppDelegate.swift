@@ -299,6 +299,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Only a deliberate pause dims the icon. Something that needs the user's attention must
         // stay at full strength — a faint warning in a crowded menu bar is no warning at all.
         button.appearsDisabled = need == nil && !settings.enabled
+
+        // The level stands where macOS puts its own battery's: before the icon.
+        let level = BatteryMonitor.menuBarText(battery.readings, shown: settings.batteryInMenuBar)
+        button.title = level ?? ""
+        button.imagePosition = level == nil ? .imageOnly : .imageTrailing
+        statusItem.length = level == nil ? NSStatusItem.squareLength : NSStatusItem.variableLength
     }
 
     private func refreshMenu() {

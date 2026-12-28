@@ -336,6 +336,7 @@ private struct GeneralPane: View {
                     Divider()
                     ForEach(lowBatteryLevels, id: \.self) { Text(L("Below %ld%%", $0)).tag($0) }
                 }
+                Toggle("Show battery in menu bar", isOn: $settings.batteryInMenuBar)
             }
 
             UpdatesSection(updater: updater)

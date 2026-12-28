@@ -36,6 +36,7 @@ final class Settings: ObservableObject {
         static let tapZoneDepth = "tapZoneDepth"
         static let batteryWarningEnabled = "batteryWarningEnabled"
         static let batteryWarningThreshold = "batteryWarningThreshold"
+        static let batteryInMenuBar = "batteryInMenuBar"
         static let treatUnknownContinuousAsMagicMouse = "treatUnknownContinuousAsMagicMouse"
         static let mouseType = "mouseType"
         static let rememberedMouseKinds = "rememberedMouseKinds"
@@ -145,6 +146,7 @@ final class Settings: ObservableObject {
     @Published var tapZoneDepth: Double { didSet { d.set(tapZoneDepth, forKey: Key.tapZoneDepth); changed() } }
     @Published var batteryWarningEnabled: Bool { didSet { d.set(batteryWarningEnabled, forKey: Key.batteryWarningEnabled); changed() } }
     @Published var batteryWarningThreshold: Int { didSet { d.set(batteryWarningThreshold, forKey: Key.batteryWarningThreshold); changed() } }
+    @Published var batteryInMenuBar: Bool { didSet { d.set(batteryInMenuBar, forKey: Key.batteryInMenuBar); changed() } }
     @Published var treatUnknownContinuousAsMagicMouse: Bool { didSet { d.set(treatUnknownContinuousAsMagicMouse, forKey: Key.treatUnknownContinuousAsMagicMouse); changed() } }
     @Published var mouseType: MouseTypeSetting { didSet { d.set(mouseType.rawValue, forKey: Key.mouseType); changed() } }
     @Published var reverseWheelScroll: Bool { didSet { d.set(reverseWheelScroll, forKey: Key.reverseWheelScroll); changed() } }
@@ -197,6 +199,7 @@ final class Settings: ObservableObject {
             Key.tapZoneDepth: 0.5,
             Key.batteryWarningEnabled: true,
             Key.batteryWarningThreshold: 15,
+            Key.batteryInMenuBar: false,
             // Documented escape hatch (README → Troubleshooting) for Magic Mouse variants the
             // device identification doesn't recognise; defaults-only, no UI.
             Key.treatUnknownContinuousAsMagicMouse: false,
@@ -234,6 +237,7 @@ final class Settings: ObservableObject {
         tapZoneDepth = d.double(forKey: Key.tapZoneDepth)
         batteryWarningEnabled = d.bool(forKey: Key.batteryWarningEnabled)
         batteryWarningThreshold = d.integer(forKey: Key.batteryWarningThreshold)
+        batteryInMenuBar = d.bool(forKey: Key.batteryInMenuBar)
         treatUnknownContinuousAsMagicMouse = d.bool(forKey: Key.treatUnknownContinuousAsMagicMouse)
         mouseType = MouseTypeSetting(rawValue: d.string(forKey: Key.mouseType) ?? "") ?? .automatic
         reverseWheelScroll = d.bool(forKey: Key.reverseWheelScroll)

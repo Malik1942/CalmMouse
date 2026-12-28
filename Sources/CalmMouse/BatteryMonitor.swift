@@ -120,6 +120,12 @@ final class BatteryMonitor {
         readings.min { $0.percent < $1.percent }
     }
 
+    /// What stands beside the menu-bar icon: the emptiest mouse, as in the low battery warning.
+    static func menuBarText(_ readings: [Reading], shown: Bool) -> String? {
+        guard shown, let reading = lowest(readings) else { return nil }
+        return "\(reading.percent)%"
+    }
+
     // MARK: Notifying
 
     private func requestNotificationAuthorization() {
