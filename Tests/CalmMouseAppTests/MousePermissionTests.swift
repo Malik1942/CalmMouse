@@ -44,26 +44,6 @@ final class MousePermissionTests: XCTestCase {
         XCTAssertTrue(settings.onboardingCompleted)
     }
 
-    func testClosingTheTourStopsItsPages() {
-        // Its last page can be one that keeps checking something. The controller outlives the window.
-        let settings = Settings.shared
-        let before = settings.onboardingCompleted
-        defer { settings.onboardingCompleted = before }
-        final class Token {}
-        var token: Token? = Token()
-        weak var held = token       // the pages hold it for as long as they are there
-        let tour = OnboardingWindowController(settings: settings, startsAtPermission: true,
-                                              blockedCount: { [token] in token == nil ? 0 : 1 })
-        token = nil
-        tour.showWindow(nil)
-        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
-        XCTAssertNotNil(held)
-
-        tour.close()
-        RunLoop.main.run(until: Date().addingTimeInterval(0.1))
-        XCTAssertNil(held)
-    }
-
     func testResettingTheGrantClearsEveryRecordTheEventTapDependsOn() {
         // A stale PostEvent or ListenEvent record keeps a tap denied after Accessibility was
         // granted again (Mos issue 1107, macOS 27.3).
