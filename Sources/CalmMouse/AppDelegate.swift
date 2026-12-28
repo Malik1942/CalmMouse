@@ -267,8 +267,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         statusItem.menu = menu
     }
 
-    private static func icon(named name: String) -> NSImage? {
+    /// - Parameter warning: the color of an icon that asks for attention. It is part of the image: macOS 26
+    ///   draws a status item with a `contentTintColor` in black.
+    static func icon(named name: String, warning: NSColor? = nil) -> NSImage? {
         let image = NSImage(systemSymbolName: name, accessibilityDescription: "CalmMouse")
+        if let warning { return image?.withSymbolConfiguration(.init(paletteColors: [warning])) }
         image?.isTemplate = true
         return image
     }
@@ -280,8 +283,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Always a Magic Mouse silhouette — in a crowded menu bar you need to know *which* app is
         // asking for something. State is carried by fill, tint and dimming instead of a new glyph.
         if let need {
-            button.image = Self.icon(named: "magicmouse.fill")
-            button.contentTintColor = .systemOrange
+            button.image = Self.icon(named: "magicmouse.fill", warning: .systemOrange)
             switch need {
             case .turnOn, .add: button.toolTip = L("CalmMouse isn't allowed to see the mouse yet")
             case .widen: button.toolTip = L("CalmMouse is allowed in some apps only")
@@ -289,19 +291,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         } else if !settings.enabled {
             button.image = Self.icon(named: "magicmouse")
-            button.contentTintColor = nil
             button.toolTip = L("CalmMouse is paused")
         } else if !tap.isRunning {
-            button.image = Self.icon(named: "magicmouse.fill")
-            button.contentTintColor = .systemOrange
+            button.image = Self.icon(named: "magicmouse.fill", warning: .systemOrange)
             button.toolTip = L("CalmMouse couldn't start its event tap")
         } else if lowBatteryFlag {
-            button.image = Self.icon(named: "magicmouse.fill")
-            button.contentTintColor = .systemYellow
+            button.image = Self.icon(named: "magicmouse.fill", warning: .systemYellow)
             button.toolTip = L("CalmMouse — active · Mouse battery low")
         } else {
             button.image = Self.icon(named: "magicmouse.fill")
-            button.contentTintColor = nil
             button.toolTip = L("CalmMouse — active")
         }
         // Only a deliberate pause dims the icon. Something that needs the user's attention must
