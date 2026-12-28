@@ -179,8 +179,8 @@ extension MouseEnvironment {
 /// The connected mice, published for the settings window and the menu.
 ///
 /// There is no background polling. `refresh()` runs at launch, when the menu or the settings
-/// window opens, every few seconds while the settings window is open, and whenever the event
-/// tap meets a device it hasn't seen before.
+/// window opens, every few seconds while the settings window is open, whenever the event tap
+/// meets a device it hasn't seen before, and when a mouse is connected or goes away.
 final class MouseEnvironment: ObservableObject {
     static let shared = MouseEnvironment()
 
@@ -189,6 +189,26 @@ final class MouseEnvironment: ObservableObject {
     @Published private(set) var batteries: [String: Int] = [:]
 
     var connectedKinds: Set<MouseKind> { Set(connected.compactMap(\.kind)) }
+
+    private var removals: IONotificationPortRef?
+
+    /// Looks again when an input device goes away. A mouse that is gone sends nothing that would tell.
+    func refreshWhenOneGoes() {
+        guard removals == nil, let port = IONotificationPortCreate(kIOMainPortDefault) else { return }
+        removals = port
+        IONotificationPortSetDispatchQueue(port, .main)
+
+        // The notification only comes again once every service it is about has been taken.
+        let gone: IOServiceMatchingCallback = { _, services in
+            while case let service = IOIteratorNext(services), service != 0 { IOObjectRelease(service) }
+            MouseEnvironment.shared.refresh()
+        }
+        var services: io_iterator_t = 0
+        if IOServiceAddMatchingNotification(port, kIOTerminatedNotification, IOServiceMatching("IOHIDDevice"),
+                                            gone, nil, &services) == KERN_SUCCESS {
+            gone(nil, services)
+        }
+    }
 
     func refresh(settings: Settings = .shared) {
         let found = MouseScanner.scan()

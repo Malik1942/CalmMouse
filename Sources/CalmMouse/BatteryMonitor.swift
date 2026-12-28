@@ -28,6 +28,14 @@ final class BatteryMonitor {
     /// Names of the connected mice that aren't Magic Mice, whose levels come from the
     /// accessory power list.
     var otherMouseNames: () -> [String] = { [] }
+    /// The Magic Mice and their levels, straight from the registry.
+    var magicMice: () -> [Reading] = BatteryMonitor.readAll
+
+    /// Whether the emptiest mouse is at the level to warn at. The menu-bar icon is red for as long.
+    var isLow: Bool {
+        guard enabled, let latest else { return false }
+        return latest.percent <= threshold
+    }
 
     func start() {
         requestNotificationAuthorization()
@@ -45,7 +53,7 @@ final class BatteryMonitor {
     }
 
     func poll() {
-        let all = Self.readings(magicMice: Self.readAll(), otherMice: otherMouseNames(),
+        let all = Self.readings(magicMice: magicMice(), otherMice: otherMouseNames(),
                                 level: MouseBattery.percent(named:))
         let reading = Self.lowest(all)
         let changed = all != readings
@@ -54,7 +62,7 @@ final class BatteryMonitor {
         if changed { onUpdate?(reading) }
 
         guard enabled, let reading else { return }
-        if reading.percent <= threshold {
+        if isLow {
             if warnedAt != threshold {
                 warnedAt = threshold
                 notifyLowBattery(reading)
@@ -120,6 +128,12 @@ final class BatteryMonitor {
         readings.min { $0.percent < $1.percent }
     }
 
+    /// The number beside the menu-bar icon: the emptiest mouse, as in the low battery warning.
+    static func menuBarText(_ readings: [Reading], shown: Bool) -> String? {
+        guard shown, let reading = lowest(readings) else { return nil }
+        return "\(reading.percent)%"
+    }
+
     // MARK: Notifying
 
     private func requestNotificationAuthorization() {
@@ -142,9 +156,5 @@ final class BatteryMonitor {
                                                 content: content, trigger: nil)
             UNUserNotificationCenter.current().add(request)
         }
-        // The menu bar always reflects it, whether or not notifications are permitted.
-        NotificationCenter.default.post(name: BatteryMonitor.didWarn, object: reading.percent)
     }
-
-    static let didWarn = Notification.Name("CalmMouseBatteryDidWarn")
 }

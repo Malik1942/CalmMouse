@@ -185,4 +185,29 @@ final class PermissionNeedTests: XCTestCase {
         XCTAssertEqual(PermissionNeed(pane: .protectionOverride, access: .everyApp, needsRelaunch: true), .relaunch)
         XCTAssertEqual(PermissionNeed(pane: .accessibility, access: .everyApp, needsRelaunch: true), .relaunch)
     }
+
+    // MARK: A permission that goes away while CalmMouse runs
+
+    func testAPermissionGoingAwayIsNewsOnce() {
+        var watch = PermissionWatch()
+        XCTAssertFalse(watch.wentMissing(nil, enabled: true))
+        XCTAssertTrue(watch.wentMissing(.turnOn, enabled: true))
+        XCTAssertFalse(watch.wentMissing(.turnOn, enabled: true), "already said")
+        XCTAssertFalse(watch.wentMissing(.widen, enabled: true), "still missing, in another way")
+        XCTAssertFalse(watch.wentMissing(nil, enabled: true))
+        XCTAssertTrue(watch.wentMissing(.widen, enabled: true), "gone again")
+    }
+
+    func testAPermissionMissingFromTheStartIsNoNews() {
+        // Opening CalmMouse shows what is missing by itself.
+        var watch = PermissionWatch()
+        XCTAssertFalse(watch.wentMissing(.turnOn, enabled: true))
+    }
+
+    func testWhilePausedNothingIsMissed() {
+        var watch = PermissionWatch()
+        XCTAssertFalse(watch.wentMissing(nil, enabled: true))
+        XCTAssertFalse(watch.wentMissing(.turnOn, enabled: false))
+        XCTAssertTrue(watch.wentMissing(.turnOn, enabled: true), "turned back on, and it can't work")
+    }
 }
