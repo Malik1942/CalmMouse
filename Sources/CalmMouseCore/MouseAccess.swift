@@ -129,3 +129,17 @@ public enum PermissionNeed: Equatable, Sendable {
         return PermissionNeed(pane: pane, access: access, needsRelaunch: needsRelaunch)
     }
 }
+
+/// Notices when something CalmMouse had goes missing while it runs, so that it can say so.
+public struct PermissionWatch {
+    private var wasMissing: Bool?
+
+    public init() {}
+
+    /// The first look is no news: opening CalmMouse shows what is missing anyway.
+    public mutating func wentMissing(_ need: PermissionNeed?, enabled: Bool) -> Bool {
+        let missing = enabled && need != nil
+        defer { wasMissing = missing }
+        return missing && wasMissing == false
+    }
+}

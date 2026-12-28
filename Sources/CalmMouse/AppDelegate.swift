@@ -20,6 +20,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var settingsWindow: SettingsWindowController?
     private var onboardingWindow: OnboardingWindowController?
     private var tapSupervisor = TapSupervisor()
+    private var permissionWatch = PermissionWatch()
     private var tapTimer: Timer?
     private var lastAccess: MouseAccess?
 
@@ -167,6 +168,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             startWhatNeedsAccess()
         }
         refreshStatusIcon()
+
+        // A dimmed icon doesn't tell why the mouse feels different all of a sudden. The tour shows it itself.
+        if permissionWatch.wentMissing(MousePermission.need, enabled: settings.enabled), settings.onboardingCompleted {
+            showSettings(on: .general)      // where the permission row is
+        }
     }
 
     /// Posting the synthetic clicks and moving the pointer need the same grant as the event tap,
